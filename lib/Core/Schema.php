@@ -31,6 +31,8 @@ final class Schema
         'tab_pfin_aud_parecer',
         'tab_pfin_acerto',
         'tab_pfin_acerto_titulo',
+        'tab_pfin_troca',
+        'tab_pfin_troca_titulo',
     ];
 
     private string $dir;

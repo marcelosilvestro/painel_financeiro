@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.7.0 — 30/12/2026
+
+- **Troca de vencimento (tela nova).** O atendente busca o cliente, escolhe o novo dia (os que estão
+  ligados nas Opções do MK-AUTH) e vê quanto fica a próxima fatura, para mais ou para menos. São três
+  formas de começar: já na próxima, pulando um mês ou mantendo a próxima e trocando depois. Mostra o que
+  mudar em cada título, a mensagem para o cliente e o demonstrativo em PDF.
+- **Trocas já feitas com valor errado:** lista os clientes dos últimos 6 meses em que faltou ou sobrou
+  cobrança, com o ajuste a fazer na fatura em aberto. Quem tem o papel Auditoria pode dispensar.
+- **Registrar troca:** o addon confere os títulos depois e avisa se o valor pago for diferente. A
+  Auditoria aceita a exclusão explicada pela troca só quando a fatura corrigida existe.
+- O papel "Acerto de bloqueio" agora se chama "Acertos" e libera as duas telas (bloqueio e vencimento).
+- PDF: o endereço do servidor não sai mais no rodapé da folha.
+
 ## 0.6.0 — 30/12/2026
 
 - **Acerto de bloqueio (tela nova).** O atendente busca o cliente que ficou um tempo bloqueado (ou

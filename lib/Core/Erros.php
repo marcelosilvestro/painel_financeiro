@@ -46,6 +46,14 @@ final class Erros
         'PF-ACE-004' => 'A volta não pode ser antes do dia em que o cliente foi bloqueado.',
         'PF-ACE-005' => 'Acerto não encontrado.',
 
+        // Troca de vencimento
+        'PF-TRO-001' => 'Escolha um dos dias de vencimento cadastrados no MK-AUTH, diferente do atual.',
+        'PF-TRO-002' => 'A conta mudou desde que você abriu a tela. Calcule de novo antes de registrar.',
+        'PF-TRO-003' => 'Não há diferença a resolver, ou o cliente não tem fatura em aberto para receber o ajuste.',
+        'PF-TRO-004' => 'Escreva o motivo da dispensa.',
+        'PF-TRO-005' => 'Troca não encontrada.',
+        'PF-TRO-006' => 'Só quem tem o papel Auditoria pode dispensar a diferença.',
+
         // Sistema
         'PF-SYS-001' => 'Erro interno. A ocorrência foi registrada no log do addon.',
         'PF-SYS-002' => 'Valor inválido.',

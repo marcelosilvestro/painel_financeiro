@@ -51,7 +51,7 @@ foreach (Rotas::MAPA as $acao => [$metodo, $perm]) {
     if (str_starts_with($acao, 'aud.')) {
         T::igual("rota $acao exige o papel de auditoria", 'auditoria', $perm);
     }
-    if (str_starts_with($acao, 'acerto.')) {
+    if (str_starts_with($acao, 'acerto.') || str_starts_with($acao, 'troca.')) {
         T::igual("rota $acao exige o papel de acerto", 'acerto', $perm);
     }
     if ($metodo === 'POST' && $acao !== 'permissao.assumir_admin') {

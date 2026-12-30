@@ -131,6 +131,7 @@ a.pf-aba.ativa:hover { background: #000; color: #fff; }
 }
 .pf-res.ok           { background: #eaf7f0; color: #0f7a50; }
 .pf-res.aviso        { background: #fff4dc; color: #8a6100; }
+.pf-res.info         { background: #eef4fc; color: #2756a0; }
 .pf-res.erro         { background: #fef0f0; color: #c0392b; }
 .pf-res.nao_testavel { background: #f0f2f6; color: #6b7280; }
 .pf-res.feito        { background: #eaf7f0; color: #0f7a50; }
@@ -861,4 +862,32 @@ details.pf-painel > summary.lc-section-header { cursor:pointer; list-style:none 
     .ab-fim { flex-direction: column; align-items: stretch; }
     .ab-fim p { text-align: left; }
     .ab-fat span { font-size: 10px; }
+}
+
+/* ---- Troca de vencimento ---- */
+.tv-dias { display: flex; gap: 6px; flex-wrap: wrap; }
+.tv-dias button { height: 32px; min-width: 64px; border: 1px solid #d1d5db; background: #fff; border-radius: 6px; font-size: 13px; font-weight: 600; color: #374151; cursor: pointer; }
+.tv-dias button[aria-pressed=true] { background: #111827; border-color: #111827; color: #fff; }
+.tv-dias button:disabled { background: #f4f5f7; color: #6b7280; cursor: default; }
+.tv-ops { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; padding: 14px 16px; }
+.tv-ops label { position: relative; border: 1px solid #d1d5db; border-radius: 8px; padding: 12px 14px 12px 40px; cursor: pointer; background: #fff; margin: 0; font-weight: 400; }
+.tv-ops label:has(:checked) { border-color: #3266ad; background: #eef4fc; box-shadow: 0 0 0 1px #3266ad; }
+.tv-ops input { position: absolute; left: 14px; top: 15px; margin: 0; width: 16px; height: 16px; }
+.tv-ops b { display: block; font-size: 14px; color: #111827; }
+.tv-ops strong { display: block; font-size: 20px; font-weight: 800; color: #111827; font-variant-numeric: tabular-nums; margin-top: 4px; line-height: 1.35; }
+.tv-ops small { display: block; color: #6b7280; font-size: 12px; line-height: 1.45; }
+.tv-mais { font-weight: 700; color: #8a6100; }
+.tv-menos { font-weight: 700; color: #0f7a50; }
+.tv-falta { color: #c0392b; }
+.tv-sobra { color: #8a6100; }
+.tv-de { color: #6b7280; }
+.ab-barra i.pg { background: #aab1bd; }
+.ab-barra i.aj { background: #d99a00; }
+.ab-barra em { font-style: normal; position: relative; z-index: 2; }
+.ab-barra i.bl { background: #c0392b; }
+a.ab-mini { display: inline-flex; align-items: center; }
+@media (max-width: 850px) { .tv-ops { grid-template-columns: 1fr; } }
+@media (max-width: 700px) {
+    .ab-tab .pf-res { white-space: normal; display: inline-block; text-align: center; letter-spacing: 0.2px; }
+    .tv-de { display: block; }
 }

@@ -48,7 +48,7 @@ include('nav/header.php');
 <script src="../../menu.js<?= $ext_mk ?>"></script>
 <script>
 (function () {
-    var INI = null, ATUAL = null, LOGIN = null, REG = null, FORA = [], SEQ = 0, SB = 0, esc = PF.esc;
+    var INI = null, ATUAL = null, LOGIN = null, REG = null, FORA = [], SEQ = 0, esc = PF.esc;
     var STATUS = { ok: ['ok', 'Conferido'], pendente: ['aviso', 'Falta concluir'], diferente: ['erro', 'Valor diferente'] };
 
     function dias(n) { return PF.num(n) + (n === 1 ? ' dia' : ' dias'); }
@@ -202,19 +202,6 @@ include('nav/header.php');
         $('#ab-res').html(h);
     }
 
-    function copiar(t) {
-        function velho() { // http sem TLS: o navegador nao libera navigator.clipboard
-            var $t = $('<textarea style="position:fixed;opacity:0">').val(t).appendTo('body');
-            $t[0].select();
-            var ok = false;
-            try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
-            $t.remove();
-            PF.toast(ok ? 'ok' : 'erro', ok ? 'Copiado.' : 'O navegador não deixou copiar.');
-        }
-        if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(function () { PF.toast('ok', 'Copiado.'); }, velho);
-        else velho();
-    }
-
     function registrar() {
         PF.confirmar({ titulo: 'Registrar acerto', msg: 'Cobrar ' + PF.brl(ATUAL.agora) + ' de ' + ATUAL.cliente.nome + '?', sub: 'Fica salvo no seu nome. Os títulos continuam como estão: altere no MK-AUTH.', textoOk: 'Registrar' }).then(function (sim) {
             if (!sim) return;
@@ -232,7 +219,7 @@ include('nav/header.php');
     }
 
     // ------------------------------------------------------------------ busca
-    function fecharSug() { $('#ab-sug').hide(); $('#f-cli').attr('aria-expanded', 'false'); }
+    var fecharSug = function () {};
     function voltar() {
         SEQ++; LOGIN = ATUAL = REG = null; FORA = [];
         $('#ab-res').empty(); $('#ab-inicio').show();
@@ -243,32 +230,7 @@ include('nav/header.php');
 
     $(function () {
         carregarInicio();
-        var tm = null;
-        $('#f-cli').on('input', function () {
-            var q = $.trim(this.value), s = ++SB;
-            clearTimeout(tm);
-            if (q.length < 2) { fecharSug(); if (!q && LOGIN) voltar(); return; }
-            tm = setTimeout(function () {
-                PF.api('acerto.buscar', { q: q }).then(function (d) {
-                    if (s !== SB) return;
-                    $('#ab-sug').html(d.clientes.map(function (c) {
-                        return '<button type="button" data-login="' + esc(c.login) + '" data-nome="' + esc(c.nome) + '"><b>' + esc(c.nome) + '</b>' + (!c.ativo ? ' <span class="pf-tag desat">desativado</span>' : (c.bloqueado ? ' <span class="pf-res erro">Bloqueado</span>' : '')) + '<small>' + esc(c.login) + ' · ' + esc(c.plano) + '</small></button>';
-                    }).join('') || '<p>Nenhum cliente encontrado.</p>').show();
-                    $('#f-cli').attr('aria-expanded', 'true');
-                }).catch(PF.erro);
-            }, 300);
-        }).on('keydown', function (e) {
-            if (e.key === 'ArrowDown') { e.preventDefault(); $('#ab-sug button').first().trigger('focus'); }
-            if (e.key === 'Enter') $('#ab-sug:visible button').first().trigger('click');
-            if (e.key === 'Escape') fecharSug();
-        });
-        $('#ab-sug').on('click', '[data-login]', function () { SB++; abrir($(this).attr('data-login'), $(this).attr('data-nome')); })
-            .on('keydown', 'button', function (e) {
-                if (e.key === 'ArrowDown') { e.preventDefault(); $(this).next().trigger('focus'); }
-                if (e.key === 'ArrowUp') { e.preventDefault(); ($(this).prev().length ? $(this).prev() : $('#f-cli')).trigger('focus'); }
-                if (e.key === 'Escape') { fecharSug(); $('#f-cli').trigger('focus'); }
-            });
-        $(document).on('click', function (e) { if (!$(e.target).closest('.ab-busca').length) fecharSug(); });
+        fecharSug = PF.buscaCliente(abrir, function () { if (LOGIN) voltar(); });
         $('#f-volta').on('change', function () { if (this.value) calcular(); });
         $('#f-juros').on('change', calcular);
         $('#btn-limpar').on('click', function () { $('#f-cli').val(''); fecharSug(); voltar(); });
@@ -283,9 +245,9 @@ include('nav/header.php');
             calcular();
         }).on('click', 'button', function () {
             var $b = $(this);
-            if ($b.attr('data-cp')) copiar($b.attr('data-cp'));
+            if ($b.attr('data-cp')) PF.copiar($b.attr('data-cp'));
             else if ($b.attr('data-reg')) abrirRegistro($b.attr('data-reg'));
-            else if (this.id === 'btn-msg') copiar($('#ab-msg').text());
+            else if (this.id === 'btn-msg') PF.copiar($('#ab-msg').text());
             else if (this.id === 'btn-refazer') { FORA = []; $('#f-volta').val(INI ? INI.hoje : ''); calcular(); }
             else if (this.id === 'btn-pdf') pdf();
             else if (this.id === 'btn-reg') registrar();

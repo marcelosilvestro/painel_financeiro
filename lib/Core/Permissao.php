@@ -25,7 +25,7 @@ final class Permissao
         'nominal'  => 'Ver listas com nome, plano e endereço dos clientes',
         'exportar' => 'Exportar listas em CSV (fica registrado na auditoria)',
         'auditoria' => 'Auditoria de boletos: ver exclusões suspeitas por atendente e registrar parecer',
-        'acerto'   => 'Acerto de bloqueio: calcular e registrar quanto cobrar de quem ficou bloqueado (não dá acesso às outras telas)',
+        'acerto'   => 'Acertos: calcular e registrar quanto cobrar de quem ficou bloqueado ou trocou o vencimento (não dá acesso às outras telas)',
     ];
 
     private static string $login = '';

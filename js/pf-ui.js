@@ -184,7 +184,54 @@ var PF = (function ($) {
                encodeURIComponent(uuid) + '">' + esc(nome) + '</a>';
     }
 
+    /** Copia texto. Em http sem TLS o navegador nao libera navigator.clipboard. */
+    function copiar(t) {
+        function velho() {
+            var $t = $('<textarea style="position:fixed;opacity:0">').val(t).appendTo('body');
+            $t[0].select();
+            var ok = false;
+            try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+            $t.remove();
+            toast(ok ? 'ok' : 'erro', ok ? 'Copiado.' : 'O navegador não deixou copiar.');
+        }
+        if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(function () { toast('ok', 'Copiado.'); }, velho);
+        else velho();
+    }
+
+    /** Busca de cliente com sugestoes (#f-cli e #ab-sug). onAbrir(login, nome); onVazio() ao apagar. */
+    function buscaCliente(onAbrir, onVazio) {
+        var tm = null, seq = 0, $q = $('#f-cli'), $s = $('#ab-sug');
+        function fechar() { seq++; $s.hide(); $q.attr('aria-expanded', 'false'); }
+        $q.on('input', function () {
+            var q = $.trim(this.value), s = ++seq;
+            clearTimeout(tm);
+            if (q.length < 2) { fechar(); if (!q) onVazio(); return; }
+            tm = setTimeout(function () {
+                api('acerto.buscar', { q: q }).then(function (d) {
+                    if (s !== seq) return;
+                    $s.html(d.clientes.map(function (c) {
+                        return '<button type="button" data-login="' + esc(c.login) + '" data-nome="' + esc(c.nome) + '"><b>' + esc(c.nome) + '</b>' + (!c.ativo ? ' <span class="pf-tag desat">desativado</span>' : (c.bloqueado ? ' <span class="pf-res erro">Bloqueado</span>' : '')) + '<small>' + esc(c.login) + ' · ' + esc(c.plano) + '</small></button>';
+                    }).join('') || '<p>Nenhum cliente encontrado.</p>').show();
+                    $q.attr('aria-expanded', 'true');
+                }).catch(erro);
+            }, 300);
+        }).on('keydown', function (e) {
+            if (e.key === 'ArrowDown') { e.preventDefault(); $s.find('button').first().trigger('focus'); }
+            if (e.key === 'Enter') $s.filter(':visible').find('button').first().trigger('click');
+            if (e.key === 'Escape') fechar();
+        });
+        $s.on('click', '[data-login]', function () { fechar(); onAbrir($(this).attr('data-login'), $(this).attr('data-nome')); })
+            .on('keydown', 'button', function (e) {
+                if (e.key === 'ArrowDown') { e.preventDefault(); $(this).next().trigger('focus'); }
+                if (e.key === 'ArrowUp') { e.preventDefault(); ($(this).prev().length ? $(this).prev() : $q).trigger('focus'); }
+                if (e.key === 'Escape') { fechar(); $q.trigger('focus'); }
+            });
+        $(document).on('click', function (e) { if (!$(e.target).closest('.ab-busca').length) fechar(); });
+        return fechar;
+    }
+
     return {
+        copiar: copiar, buscaCliente: buscaCliente,
         api: api, baixar: baixar, esc: esc, loading: loading, fimLoading: fimLoading, toast: toast, erro: erro,
         abrirModal: abrirModal, fecharModal: fecharModal, fecharSeFora: fecharSeFora, confirmar: confirmar,
         brl: brl, brlCurto: brlCurto, num: num, pct: pct, mesCurto: mesCurto, data: data, dataHora: dataHora,

@@ -306,3 +306,44 @@ CREATE TABLE IF NOT EXISTS `tab_pfin_acerto_titulo` (
   PRIMARY KEY (`acerto_id`, `titulo`),
   KEY `ix_titulo` (`titulo`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================================================
+-- Troca do dia de vencimento.
+--   tipo        troca (nova) | diferenca (ja feita, acerta na fatura em aberto) | dispensa (nao cobrar)
+--   ini, fim    periodo entre a ultima fatura no dia antigo e a primeira no dia novo
+--   ref_titulo  diferenca/dispensa: a primeira fatura no dia novo, que saiu com o valor errado
+-- ============================================================================================
+CREATE TABLE IF NOT EXISTS `tab_pfin_troca` (
+  `id`              INT UNSIGNED     NOT NULL AUTO_INCREMENT,
+  `login`           VARCHAR(64)      NOT NULL,
+  `nome`            VARCHAR(255)     NOT NULL DEFAULT '',
+  `tipo`            VARCHAR(10)      NOT NULL,
+  `de`              TINYINT UNSIGNED NOT NULL,
+  `para`            TINYINT UNSIGNED NOT NULL,
+  `ini`             DATE             NOT NULL,
+  `fim`             DATE             NOT NULL,
+  `ref_titulo`      BIGINT UNSIGNED  NULL,
+  `certo`           DECIMAL(12,2)    NOT NULL,
+  `diferenca`       DECIMAL(12,2)    NOT NULL DEFAULT 0,
+  `motivo`          VARCHAR(300)     NOT NULL DEFAULT '',
+  `detalhe`         MEDIUMTEXT       NOT NULL,
+  `usuario`         VARCHAR(60)      NOT NULL,
+  `criado_em`       DATETIME         NOT NULL,
+  `substituido_por` INT UNSIGNED     NULL,
+  PRIMARY KEY (`id`),
+  KEY `ix_login` (`login`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--   titulo  NULL quando a fatura ainda nao foi gerada;  ajuste  1 = a fatura com os dias da troca
+CREATE TABLE IF NOT EXISTS `tab_pfin_troca_titulo` (
+  `troca_id`   INT UNSIGNED     NOT NULL,
+  `ordem`      TINYINT UNSIGNED NOT NULL,
+  `titulo`     BIGINT UNSIGNED  NULL,
+  `era`        DATE             NULL,
+  `vencimento` DATE             NOT NULL,
+  `valor`      DECIMAL(12,2)    NULL,
+  `certo`      DECIMAL(12,2)    NOT NULL,
+  `ajuste`     TINYINT(1)       NOT NULL DEFAULT 0,
+  PRIMARY KEY (`troca_id`, `ordem`),
+  KEY `ix_titulo` (`titulo`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

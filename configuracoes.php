@@ -196,7 +196,7 @@ $pf_admin = $pf_schema_ok && Permissao::tem('admin');
     }
 
     // ------------------------------------------------------------ permissoes
-    var NOMES_PAPEL = { admin: 'Administrador', ver: 'Ver indicadores', nominal: 'Ver listas com nome', exportar: 'Exportar CSV', auditoria: 'Auditoria', acerto: 'Acerto de bloqueio' };
+    var NOMES_PAPEL = { admin: 'Administrador', ver: 'Ver indicadores', nominal: 'Ver listas com nome', exportar: 'Exportar CSV', auditoria: 'Auditoria', acerto: 'Acertos (bloqueio e vencimento)' };
 
     function nomeDe(login) {
         var u = (permDados.usuarios || []).filter(function (x) { return x.login === login; })[0];

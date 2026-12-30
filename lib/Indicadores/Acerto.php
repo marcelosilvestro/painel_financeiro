@@ -286,13 +286,7 @@ final class Acerto
         foreach (Db::todos('SELECT * FROM tab_pfin_acerto_titulo WHERE acerto_id IN (' . implode(',', $ids) . ') ORDER BY vencimento, titulo') as $t) {
             $por[(int) $t['acerto_id']][] = $t;
         }
-        $logins = array_values(array_unique(array_column($acertos, 'login')));
-        $lanc = [];
-        foreach (Db::todos("SELECT id, login, DATE(datavenc) AS venc, DATE(datapag) AS pag, status, deltitulo, IFNULL(percmulta, 0) AS percmulta, IFNULL(percmora, 0) AS percmora,
-                                   CAST(REPLACE(valor, ',', '.') AS DECIMAL(12,2)) AS valor, CAST(REPLACE(IFNULL(valorpag, '0'), ',', '.') AS DECIMAL(12,2)) AS pago
-                              FROM sis_lanc WHERE tipo = 'mensalidade' AND login IN (" . implode(',', array_fill(0, count($logins), '?')) . ')', $logins) as $r) {
-            $lanc[strtolower((string) $r['login'])][(int) $r['id']] = $r;
-        }
+        $lanc = self::lancamentos(array_values(array_unique(array_column($acertos, 'login'))));
         $saida = [];
         foreach ($ids as $k => $id) {
             $dele = $lanc[strtolower((string) $acertos[$k]['login'])] ?? [];
@@ -311,8 +305,36 @@ final class Acerto
         return $saida;
     }
 
+    /** Mensalidades de cada cliente, por login em minusculas e id. */
+    public static function lancamentos(array $logins): array
+    {
+        $lanc = [];
+        foreach (Db::todos("SELECT id, login, DATE(datavenc) AS venc, DATE(datapag) AS pag, status, deltitulo, IFNULL(percmulta, 0) AS percmulta, IFNULL(percmora, 0) AS percmora,
+                                   CAST(REPLACE(valor, ',', '.') AS DECIMAL(12,2)) AS valor, CAST(REPLACE(IFNULL(valorpag, '0'), ',', '.') AS DECIMAL(12,2)) AS pago
+                              FROM sis_lanc WHERE tipo = 'mensalidade' AND login IN (" . implode(',', array_fill(0, count($logins), '?')) . ')', $logins) as $r) {
+            $lanc[strtolower((string) $r['login'])][(int) $r['id']] = $r;
+        }
+        return $lanc;
+    }
+
+    /** Titulo vivo mais perto do vencimento (ate 20 dias) que ainda nao responde por outro. */
+    public static function substituto(string $venc, array $dele, array &$usados): ?array
+    {
+        $x = null;
+        foreach ($dele as $id => $r) {
+            $d = abs(self::dias($venc, (string) $r['venc']));
+            if ((int) $r['deltitulo'] === 0 && !isset($usados[$id]) && $d <= 20 && ($x === null || $d < abs(self::dias($venc, (string) $x['venc'])))) {
+                $x = $r;
+            }
+        }
+        if ($x !== null) {
+            $usados[(int) $x['id']] = true;
+        }
+        return $x;
+    }
+
     /** @return array{0:string,1:string} */
-    private static function conferir(array $t, array $dele, array &$usados): array
+    public static function conferir(array $t, array $dele, array &$usados): array
     {
         $certo = (float) $t['certo'];
         $brl = fn($v) => 'R$ ' . number_format((float) $v, 2, ',', '.');
@@ -327,17 +349,10 @@ final class Acerto
         }
         if (!$vivo) {
             // excluido e gerado de novo com o valor certo: procura o substituto mais perto do vencimento
-            $x = null;
-            foreach ($dele as $id => $r) {
-                $d = abs(self::dias((string) $t['vencimento'], (string) $r['venc']));
-                if ((int) $r['deltitulo'] === 0 && !isset($usados[$id]) && $d <= 20 && ($x === null || $d < abs(self::dias((string) $t['vencimento'], (string) $x['venc'])))) {
-                    $x = $r;
-                }
-            }
+            $x = self::substituto((string) $t['vencimento'], $dele, $usados);
             if ($x === null) {
                 return ['diferente', $quem . 'era para cobrar ' . $brl($certo) . ', e o título foi excluído.'];
             }
-            $usados[(int) $x['id']] = true;
         }
         if ($x['status'] !== 'pago') {
             return ['pendente', ''];
@@ -371,18 +386,18 @@ final class Acerto
 
     // ------------------------------------------------------------------ datas
 
-    private static function dias(string $a, string $b): int
+    public static function dias(string $a, string $b): int
     {
         return (int) round((strtotime($b . ' 12:00:00') - strtotime($a . ' 12:00:00')) / 86400);
     }
 
-    private static function mais(string $d, int $n): string
+    public static function mais(string $d, int $n): string
     {
         return (new DateTimeImmutable($d))->modify(($n >= 0 ? '+' : '') . "$n day")->format('Y-m-d');
     }
 
     /** O dia $dia do mes "AAAA-MM" deslocado de $n meses, limitado ao ultimo dia. */
-    private static function noMes(string $mes, int $n, int $dia): string
+    public static function noMes(string $mes, int $n, int $dia): string
     {
         $m = (new DateTimeImmutable("$mes-01"))->modify(($n >= 0 ? '+' : '') . "$n month");
         return $m->format('Y-m-') . sprintf('%02d', min($dia, (int) $m->format('t')));

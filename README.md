@@ -53,7 +53,8 @@ Requisitos: MK-AUTH com MariaDB, PHP 8.0+ com `pdo_mysql`, `mbstring` e `json`.
 | **Recebimentos** | o que entrou no mês e a comparação com o mês anterior e o mesmo mês do ano passado, juros e descontos, o que falta entrar, recebido por dia e por forma (clique: pagamentos do dia), 12 meses com o previsto e quem deu a baixa (retorno bancário × operador) |
 | **Carteira** | clientes ativos, MRR, ARPU, churn, entradas × saídas, primeira fatura dos clientes novos, bloqueios e desbloqueios, MRR por plano e recuperação de crédito por ano de desativação, com a lista dos devedores |
 | **Agenda** | calendário do mês de cobrança: vencimentos com % pago, avisos com entregues e falhas, cortes previstos (nos próximos 7 dias, quantos serão cortados de verdade) e o alerta de corte em feriado. Clique no dia para ver o detalhe e quem será cortado. **Só para consulta**: feriados se cadastram no addon Calendário de Feriados, e o corte em feriado é resolvido pelo guardião. Na lateral: regras do MK-AUTH e estado do guardião, comunicações do mês, efetividade da régua e próximos feriados |
-| **Acerto de bloqueio** | quanto cobrar do cliente que ficou bloqueado e voltou, fatura por fatura, com mensagem e demonstrativo em PDF. Só aparece para quem tem o papel **Acerto de bloqueio** |
+| **Acerto de bloqueio** | quanto cobrar do cliente que ficou bloqueado e voltou, fatura por fatura, com mensagem e demonstrativo em PDF. Só aparece para quem tem o papel **Acertos** |
+| **Troca de vencimento** | quanto fica a próxima fatura quando o cliente muda o dia, o que mudar em cada título e as trocas já feitas com valor errado. Mesmo papel do Acerto de bloqueio |
 | **Auditoria** | títulos excluídos, separados em suspeitas, a revisar e justificados, com o histórico de cada caso, os totais por atendente e o parecer de quem audita. Mostra também cliente ativo que usou a internet e não teve título gerado. Só aparece para quem tem o papel **Auditoria** |
 | **Configurações** | processamento, parâmetros lidos do MK-AUTH, regras do addon e permissões |
 
@@ -116,6 +117,19 @@ são lidos de **Provedor › Opções**. O addon não tem nenhuma regra fixa de 
 - **O addon não altera título nenhum.** A tela diz o que fazer e o atendente faz no MK-AUTH. Registre o
   acerto antes de mexer nos títulos, porque a conta usa os que ainda estão em aberto.
 - **Depois do registro**, o acerto fica como "Falta concluir", "Conferido" ou "Valor diferente".
+
+## Troca de vencimento
+
+- **Conta:** meses cheios desde a última fatura já vencida (ou paga) + dias que sobram × (mensalidade ÷ 30).
+  De 20/10 a 10/12 são 1 mês + 20 dias.
+- **Dias disponíveis:** os que estão ligados nas Opções do MK-AUTH.
+- **Reajuste:** cada fatura usa o valor do próprio título. Se a próxima já é proporcional ou tem
+  acréscimo, ela fica como está e a troca começa na seguinte.
+- **O MK-AUTH não muda os títulos já gerados** quando o dia muda no cadastro. A tela diz a data e o valor
+  de cada um; também serve excluir os que estão em aberto e gerar de novo.
+- **Cliente bloqueado** passa antes pelo Acerto de bloqueio.
+- **Trocas já feitas:** só entram na lista quando dois títulos seguidos venciam no dia antigo e todos os
+  seguintes vencem no dia do cadastro. Um título remarcado à mão não conta.
 
 ## Auditoria de boletos
 
@@ -202,7 +216,7 @@ Limite: um feriado marcado depois das 8h do próprio dia não desfaz os cortes q
   - **Ver indicadores**: só números agregados;
   - **Ver listas com nome**: listas com os clientes;
   - **Exportar CSV**: cada exportação fica registrada na auditoria;
-  - **Acerto de bloqueio**: só a tela de acerto, sem acesso aos outros números;
+  - **Acertos (bloqueio e vencimento)**: só essas duas telas, sem acesso aos outros números;
   - **Auditoria**: tela de auditoria de boletos, parecer e alerta de suspeitas;
   - **Administrador** (inclui todos os anteriores).
 - Toda operação passa por um roteador único: rota conhecida → método HTTP → token CSRF nas

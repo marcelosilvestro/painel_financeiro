@@ -65,6 +65,11 @@ final class Rotas
         'acerto.calcular'         => ['GET',  'acerto',   ['AjaxAcerto', 'calcular']],
         'acerto.ver'              => ['GET',  'acerto',   ['AjaxAcerto', 'ver']],
         'acerto.registrar'        => ['POST', 'acerto',   ['AjaxAcerto', 'registrar']],
+        'troca.inicio'            => ['GET',  'acerto',   ['AjaxTroca', 'inicio']],
+        'troca.calcular'          => ['GET',  'acerto',   ['AjaxTroca', 'calcular']],
+        'troca.ver'               => ['GET',  'acerto',   ['AjaxTroca', 'ver']],
+        'troca.registrar'         => ['POST', 'acerto',   ['AjaxTroca', 'registrar']],
+        'troca.resolver'          => ['POST', 'acerto',   ['AjaxTroca', 'resolver']],
 
         'aud.estado'              => ['GET',  'auditoria', ['AjaxAud', 'estado']],
         'aud.resumo'              => ['GET',  'auditoria', ['AjaxAud', 'resumo']],

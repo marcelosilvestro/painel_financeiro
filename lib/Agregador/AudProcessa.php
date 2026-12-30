@@ -29,6 +29,7 @@ final class AudProcessa
         'somado'       => ['ok',  'Somado na fatura seguinte'],
         'pacote'       => ['ok',  'Pacote de meses já cobrado'],
         'acerto'       => ['ok',  'Acerto de bloqueio registrado'],
+        'troca'        => ['ok',  'Troca de vencimento registrada'],
         'retroativo'   => ['ok',  'Mês antigo gerado por engano'],
         'bloqueado'    => ['ok',  'Cliente bloqueado no período'],
         'sem_uso'      => ['ok',  'Sem uso no período'],
@@ -291,6 +292,11 @@ final class AudProcessa
                     $ctx['acertos'][(int) $r['titulo']] = $r;
                 }
             }
+            $ctx['venctos'] = [];
+            foreach (Db::tabelaExiste('tab_pfin_troca') ? Db::todos("SELECT t.login, t.tipo, t.ini, t.fim, x.titulo, x.vencimento, x.certo, x.ajuste FROM tab_pfin_troca t
+                                 LEFT JOIN tab_pfin_troca_titulo x ON x.troca_id = t.id WHERE t.substituido_por IS NULL AND t.login IN ($in)", $logins) : [] as $r) {
+                $ctx['venctos'][self::k($r['login'])][] = $r;
+            }
             $antes = [];
             foreach (Db::todos("SELECT id, login, mes, horas, gb, tipo, parecer_id FROM tab_pfin_aud_caso WHERE login IN ($in)", $logins) as $r) {
                 $antes[self::k($r['login'])][$r['mes']] = $r;
@@ -322,6 +328,29 @@ final class AudProcessa
     }
 
     /** Classifica um cliente num mes. null = nada a auditar. */
+    /**
+     * A troca de vencimento registrada explica o titulo (ou o mes) que sumiu? So quando a fatura que o
+     * substitui existe e cobra o valor certo, ou quando quem audita dispensou a diferenca.
+     */
+    private static function trocaExplica(array $trocas, string $venc, ?int $titulo, array $vivos): bool
+    {
+        foreach ($trocas as $r) {
+            $dentro = $venc > $r['ini'] && $venc <= $r['fim'];
+            if ($r['tipo'] === 'dispensa') {
+                if ($dentro) {
+                    return true;
+                }
+            } elseif (($dentro && (int) $r['ajuste'] === 1) || ($titulo !== null && (int) $r['titulo'] === $titulo)) {
+                foreach ($vivos as $t) {
+                    if (abs(self::dias((string) $r['vencimento'], $t['venc'])) <= 5 && (float) $t['valor'] >= (float) $r['certo'] - 1) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
     private static function classificar(string $login, string $mes, ?array $cli, array $titulos, array $eventos,
                                         array $trocas, array $bloq, array $inat, ?array $velho, array $ctx): ?array
     {
@@ -347,7 +376,8 @@ final class AudProcessa
             $dia = min((int) substr($ref['venc'], 8, 2), (int) (new DateTimeImmutable("$mes-01"))->format('t'));
             $venc = sprintf('%s-%02d', $mes, $dia);
             $valor = $liquido > 0 ? $liquido : $ref['valor'];
-            if ($venc > $hoje || self::vizinhoDuplo($doMes, $mes, $venc) || self::somado($val, $venc, $valor, $valor) || self::pacote($val, $venc, $valor)) {
+            if ($venc > $hoje || self::vizinhoDuplo($doMes, $mes, $venc) || self::somado($val, $venc, $valor, $valor) || self::pacote($val, $venc, $valor)
+                || self::trocaExplica($ctx['venctos'][self::k($login)] ?? [], $venc, null, $val)) {
                 return null;
             }
             $per = self::periodo($venc, (string) $cli['mesref'], $hoje);
@@ -407,6 +437,8 @@ final class AudProcessa
         $ace = $ctx['acertos'][(int) $ult['id']] ?? null;
         if ($ace !== null && ($cob ? $soma >= (float) $ace['certo'] - 1 : (float) $ace['certo'] < 0.01)) {
             $tipo = 'acerto';
+        } elseif (self::trocaExplica($ctx['venctos'][self::k($login)] ?? [], $ult['venc'], (int) $ult['id'], $val)) {
+            $tipo = 'troca';
         } elseif ($cob) {
             if ($valor - $soma <= $ctx['dif']) {
                 $tipo = 'substituido';

@@ -47,6 +47,9 @@ final class AjaxVisao
         if (Permissao::tem('auditoria') && Permissao::tem('acerto') && ($a = Acerto::alerta()) !== null) {
             array_unshift($r['alertas'], $a);
         }
+        if (Permissao::tem('auditoria') && Permissao::tem('acerto') && ($a = Troca::alerta()) !== null) {
+            array_unshift($r['alertas'], $a);
+        }
         return $r;
     }
 

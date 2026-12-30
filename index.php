@@ -308,11 +308,12 @@ include('nav/header.php');
             }
             var icones = { erro: 'bi-x-octagon-fill', aviso: 'bi-exclamation-triangle-fill', info: 'bi-info-circle-fill' };
             $('#b-alertas').html('<ul class="pf-alertas">' + a.map(function (x) {
-                var ver = (x.qtd && EST.nominal && x.id !== 'agregador' && x.id !== 'auditoria' && x.id !== 'acerto')
+                var ver = (x.qtd && EST.nominal && x.id !== 'agregador' && x.id !== 'auditoria' && x.id !== 'acerto' && x.id !== 'troca')
                     ? '<button type="button" class="lc-btn-outline" data-alerta="' + PF.esc(x.id) + '" data-titulo="' + PF.esc(x.titulo) + '">Ver</button>' : '';
                 var link = x.id === 'agregador' && EST.admin ? '<a class="lc-btn-outline" href="configuracoes.php">Abrir</a>' : '';
                 if (x.id === 'auditoria') link = '<a class="lc-btn-outline" href="auditoria.php">Abrir</a>';
                 if (x.id === 'acerto') link = '<a class="lc-btn-outline" href="acerto.php">Abrir</a>';
+                if (x.id === 'troca') link = '<a class="lc-btn-outline" href="troca.php">Abrir</a>';
                 return '<li class="pf-alerta ' + PF.esc(x.nivel) + '"><i class="bi ' + icones[x.nivel] + '" aria-hidden="true"></i>' +
                        '<div class="pf-alerta-txt"><div class="pf-alerta-tit">' + PF.esc(x.titulo) + '</div>' +
                        '<div class="pf-alerta-desc">' + PF.esc(x.texto) + '</div></div>' +
