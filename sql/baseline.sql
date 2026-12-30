@@ -272,3 +272,37 @@ CREATE TABLE IF NOT EXISTS `tab_pfin_aud_parecer` (
   KEY `ix_caso` (`caso_id`),
   KEY `ix_login` (`login`, `recorrente`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================================================
+-- Acerto de bloqueio: o valor certo de cada titulo de quem ficou sem acesso e voltou.
+--   detalhe  JSON da conta como foi mostrada ao atendente
+--   substituido_por  o acerto foi refeito; vale o mais novo
+-- ============================================================================================
+CREATE TABLE IF NOT EXISTS `tab_pfin_acerto` (
+  `id`              INT UNSIGNED  NOT NULL AUTO_INCREMENT,
+  `login`           VARCHAR(64)   NOT NULL,
+  `nome`            VARCHAR(255)  NOT NULL DEFAULT '',
+  `volta`           DATE          NOT NULL,
+  `agora`           DECIMAL(12,2) NOT NULL,
+  `desconto`        DECIMAL(12,2) NOT NULL,
+  `multa`           DECIMAL(12,2) NOT NULL DEFAULT 0,
+  `detalhe`         MEDIUMTEXT    NOT NULL,
+  `usuario`         VARCHAR(60)   NOT NULL,
+  `criado_em`       DATETIME      NOT NULL,
+  `substituido_por` INT UNSIGNED  NULL,
+  PRIMARY KEY (`id`),
+  KEY `ix_login` (`login`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--   acao  receber (sem mudanca) | mudar (valor novo em "certo") | excluir (certo = 0)
+CREATE TABLE IF NOT EXISTS `tab_pfin_acerto_titulo` (
+  `acerto_id`  INT UNSIGNED    NOT NULL,
+  `titulo`     BIGINT UNSIGNED NOT NULL,
+  `login`      VARCHAR(64)     NOT NULL,
+  `vencimento` DATE            NOT NULL,
+  `valor`      DECIMAL(12,2)   NOT NULL,
+  `certo`      DECIMAL(12,2)   NOT NULL,
+  `acao`       VARCHAR(8)      NOT NULL,
+  PRIMARY KEY (`acerto_id`, `titulo`),
+  KEY `ix_titulo` (`titulo`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -60,6 +60,12 @@ final class Rotas
         'ag.mes'                  => ['GET',  'ver',      ['AjaxAgenda', 'mes']],
         'ag.guardiao'             => ['GET',  'ver',      ['AjaxAgenda', 'guardiao']],
 
+        'acerto.inicio'           => ['GET',  'acerto',   ['AjaxAcerto', 'inicio']],
+        'acerto.buscar'           => ['GET',  'acerto',   ['AjaxAcerto', 'buscar']],
+        'acerto.calcular'         => ['GET',  'acerto',   ['AjaxAcerto', 'calcular']],
+        'acerto.ver'              => ['GET',  'acerto',   ['AjaxAcerto', 'ver']],
+        'acerto.registrar'        => ['POST', 'acerto',   ['AjaxAcerto', 'registrar']],
+
         'aud.estado'              => ['GET',  'auditoria', ['AjaxAud', 'estado']],
         'aud.resumo'              => ['GET',  'auditoria', ['AjaxAud', 'resumo']],
         'aud.lista'               => ['GET',  'auditoria', ['AjaxAud', 'lista']],

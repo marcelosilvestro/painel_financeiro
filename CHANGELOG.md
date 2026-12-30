@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.0 — 30/12/2026
+
+- **Acerto de bloqueio (tela nova).** O atendente busca o cliente que ficou um tempo bloqueado (ou
+  desativado) e vê quanto cobrar: só os dias que ele usou antes do corte e depois da volta, fatura por
+  fatura, com o que fazer em cada título e a mensagem pronta para enviar.
+- **Demonstrativo em PDF** para o cliente que pedir a conta.
+- **Registrar acerto:** guarda quem fez e o valor certo. A Auditoria deixa de acusar as exclusões
+  previstas no acerto, e a Visão Geral avisa quando o valor pago for diferente.
+- **Permissão nova "Acerto de bloqueio":** libera só esta tela, sem mostrar os outros números.
+- Configurações: dias seguidos de bloqueio que dão desconto (10) e multa e juros (desligados).
+
 ## 0.5.1 — 30/12/2026
 
 - Auditoria: cliente que ficou 30 dias ou mais desativado e teve a dívida antiga apagada na volta sai das

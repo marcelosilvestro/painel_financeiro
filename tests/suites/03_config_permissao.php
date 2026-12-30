@@ -40,12 +40,19 @@ T::igual('papel ver: NAO ve nomes', false, Permissao::tem('nominal', 'operador')
 T::igual('papel ver: NAO exporta', false, Permissao::tem('exportar', 'operador'));
 T::recusa('nao deixa o addon sem admin', fn() => Permissao::definir('teste', ['ver'], 'teste'), 'PF-AUTH-005');
 T::igual('papel inventado e descartado', ['ver'], Permissao::definir('operador', ['ver', 'root'], 'teste')[1]);
+Permissao::definir('atende', ['acerto'], 'teste');
+T::igual('so acerto: usa o acerto e NAO ve os numeros do financeiro', [true, false, false],
+    [Permissao::tem('acerto', 'atende'), Permissao::tem('ver', 'atende'), Permissao::tem('nominal', 'atende')]);
+Permissao::definir('atende', [], 'teste');
 foreach (Rotas::MAPA as $acao => [$metodo, $perm]) {
     if (in_array($acao, ['inad.lista', 'visao.alerta_lista'], true)) {
         T::igual("rota $acao exige lista nominal", 'nominal', $perm);
     }
     if (str_starts_with($acao, 'aud.')) {
         T::igual("rota $acao exige o papel de auditoria", 'auditoria', $perm);
+    }
+    if (str_starts_with($acao, 'acerto.')) {
+        T::igual("rota $acao exige o papel de acerto", 'acerto', $perm);
     }
     if ($metodo === 'POST' && $acao !== 'permissao.assumir_admin') {
         T::certo("rota de escrita $acao nao e aberta a qualquer logado", $perm !== 'logado' && $perm !== 'ver');

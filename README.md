@@ -53,6 +53,7 @@ Requisitos: MK-AUTH com MariaDB, PHP 8.0+ com `pdo_mysql`, `mbstring` e `json`.
 | **Recebimentos** | o que entrou no mês e a comparação com o mês anterior e o mesmo mês do ano passado, juros e descontos, o que falta entrar, recebido por dia e por forma (clique: pagamentos do dia), 12 meses com o previsto e quem deu a baixa (retorno bancário × operador) |
 | **Carteira** | clientes ativos, MRR, ARPU, churn, entradas × saídas, primeira fatura dos clientes novos, bloqueios e desbloqueios, MRR por plano e recuperação de crédito por ano de desativação, com a lista dos devedores |
 | **Agenda** | calendário do mês de cobrança: vencimentos com % pago, avisos com entregues e falhas, cortes previstos (nos próximos 7 dias, quantos serão cortados de verdade) e o alerta de corte em feriado. Clique no dia para ver o detalhe e quem será cortado. **Só para consulta**: feriados se cadastram no addon Calendário de Feriados, e o corte em feriado é resolvido pelo guardião. Na lateral: regras do MK-AUTH e estado do guardião, comunicações do mês, efetividade da régua e próximos feriados |
+| **Acerto de bloqueio** | quanto cobrar do cliente que ficou bloqueado e voltou, fatura por fatura, com mensagem e demonstrativo em PDF. Só aparece para quem tem o papel **Acerto de bloqueio** |
 | **Auditoria** | títulos excluídos, separados em suspeitas, a revisar e justificados, com o histórico de cada caso, os totais por atendente e o parecer de quem audita. Mostra também cliente ativo que usou a internet e não teve título gerado. Só aparece para quem tem o papel **Auditoria** |
 | **Configurações** | processamento, parâmetros lidos do MK-AUTH, regras do addon e permissões |
 
@@ -103,6 +104,18 @@ independentes para conferir cada número direto no banco.
 Os dias de vencimento (`diaNN`), a carência de corte (`climk_dias_corte` ou o `dias_corte` do
 cliente), os dias da semana com corte (`dias_de_corte`) e se o corte é automático (`auto_corte`)
 são lidos de **Provedor › Opções**. O addon não tem nenhuma regra fixa de uma empresa.
+
+## Acerto de bloqueio
+
+- **Conta:** mensalidade ÷ 30 × dias com acesso, igual à do MK-AUTH. Fatura com 30 dias ou mais de uso
+  é cobrada inteira, e o valor nunca passa do que está no título.
+- **Período de cada fatura:** do dia de vencimento do mês anterior até o do próprio mês (pós-pago).
+- **Desconto:** só com 10 dias seguidos ou mais sem acesso (configurável). O dia do bloqueio não conta
+  como uso; o dia da volta conta.
+- **Multa e juros:** desligados por padrão; ligados, usam os percentuais gravados no título.
+- **O addon não altera título nenhum.** A tela diz o que fazer e o atendente faz no MK-AUTH. Registre o
+  acerto antes de mexer nos títulos, porque a conta usa os que ainda estão em aberto.
+- **Depois do registro**, o acerto fica como "Falta concluir", "Conferido" ou "Valor diferente".
 
 ## Auditoria de boletos
 
@@ -189,6 +202,7 @@ Limite: um feriado marcado depois das 8h do próprio dia não desfaz os cortes q
   - **Ver indicadores**: só números agregados;
   - **Ver listas com nome**: listas com os clientes;
   - **Exportar CSV**: cada exportação fica registrada na auditoria;
+  - **Acerto de bloqueio**: só a tela de acerto, sem acesso aos outros números;
   - **Auditoria**: tela de auditoria de boletos, parecer e alerta de suspeitas;
   - **Administrador** (inclui todos os anteriores).
 - Toda operação passa por um roteador único: rota conhecida → método HTTP → token CSRF nas

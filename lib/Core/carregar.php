@@ -20,6 +20,7 @@ require_once __DIR__ . '/../Regras/Filtro.php';
 require_once __DIR__ . '/../Agregador/Agregador.php';
 require_once __DIR__ . '/../Agregador/AudProcessa.php';
 require_once __DIR__ . '/../Indicadores/AudBoleto.php';
+require_once __DIR__ . '/../Indicadores/Acerto.php';
 require_once __DIR__ . '/../Indicadores/Visao.php';
 require_once __DIR__ . '/../Indicadores/Inadimplencia.php';
 require_once __DIR__ . '/../Indicadores/Recebimento.php';

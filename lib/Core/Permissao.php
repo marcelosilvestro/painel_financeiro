@@ -25,6 +25,7 @@ final class Permissao
         'nominal'  => 'Ver listas com nome, plano e endereço dos clientes',
         'exportar' => 'Exportar listas em CSV (fica registrado na auditoria)',
         'auditoria' => 'Auditoria de boletos: ver exclusões suspeitas por atendente e registrar parecer',
+        'acerto'   => 'Acerto de bloqueio: calcular e registrar quanto cobrar de quem ficou bloqueado (não dá acesso às outras telas)',
     ];
 
     private static string $login = '';
@@ -54,7 +55,7 @@ final class Permissao
         return array_keys(self::$cache[$login]);
     }
 
-    /** admin pode tudo; 'ver' vale para quem tem qualquer papel. */
+    /** admin pode tudo; 'ver' vale para quem tem qualquer papel, menos so o de acerto (atendente). */
     public static function tem(string $papel, ?string $login = null): bool
     {
         $meus = array_flip(self::papeis($login));
@@ -62,7 +63,7 @@ final class Permissao
             return true;
         }
         if ($papel === 'ver') {
-            return $meus !== [];
+            return array_diff_key($meus, ['acerto' => 0]) !== [];
         }
         return isset($meus[$papel]);
     }

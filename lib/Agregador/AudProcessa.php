@@ -28,6 +28,7 @@ final class AudProcessa
         'isento'       => ['ok',  'Cliente isento'],
         'somado'       => ['ok',  'Somado na fatura seguinte'],
         'pacote'       => ['ok',  'Pacote de meses já cobrado'],
+        'acerto'       => ['ok',  'Acerto de bloqueio registrado'],
         'retroativo'   => ['ok',  'Mês antigo gerado por engano'],
         'bloqueado'    => ['ok',  'Cliente bloqueado no período'],
         'sem_uso'      => ['ok',  'Sem uso no período'],
@@ -283,6 +284,13 @@ final class AudProcessa
                                  WHERE acao IN ('desativou', 'ativou') AND cliente IN ($in) ORDER BY data, acao DESC", $logins) as $r) {
                 $logAtiv[self::k($r['cliente'])][] = $r;
             }
+            $ctx['acertos'] = [];
+            foreach (Db::tabelaExiste('tab_pfin_acerto_titulo') ? array_chunk($ids, 500) : [] as $lote) {
+                foreach (Db::todos('SELECT t.titulo, t.certo, a.criado_em FROM tab_pfin_acerto_titulo t JOIN tab_pfin_acerto a ON a.id = t.acerto_id
+                                     WHERE a.substituido_por IS NULL AND t.titulo IN (' . self::marcas($lote) . ')', $lote) as $r) {
+                    $ctx['acertos'][(int) $r['titulo']] = $r;
+                }
+            }
             $antes = [];
             foreach (Db::todos("SELECT id, login, mes, horas, gb, tipo, parecer_id FROM tab_pfin_aud_caso WHERE login IN ($in)", $logins) as $r) {
                 $antes[self::k($r['login'])][$r['mes']] = $r;
@@ -395,7 +403,11 @@ final class AudProcessa
         $noPeriodo = self::sobreposto($bloq, $per);
         $volta = self::reativacao($inat, $janela[0], strtotime((string) $ult['datadel']));
 
-        if ($cob) {
+        // valor certo calculado pelo servidor: o acerto so explica se o que ficou cobrado chega nele
+        $ace = $ctx['acertos'][(int) $ult['id']] ?? null;
+        if ($ace !== null && ($cob ? $soma >= (float) $ace['certo'] - 1 : (float) $ace['certo'] < 0.01)) {
+            $tipo = 'acerto';
+        } elseif ($cob) {
             if ($valor - $soma <= $ctx['dif']) {
                 $tipo = 'substituido';
             } elseif (array_filter($cob, fn($t) => preg_match('/dias?\s+de\s+uso/iu', (string) $t['obs']))) {
@@ -667,13 +679,47 @@ final class AudProcessa
         return null;
     }
 
-    /** Dias bloqueado em cada mes pedido ("AAAA-MM"), para a faixa da tela. @return array<string,int> */
-    public static function diasBloqueados(string $login, array $meses): array
+    /**
+     * Intervalos em que o cliente ficou sem acesso (bloqueado ou desativado), do log e do cadastro de
+     * agora. Fim PHP_INT_MAX = continua. @return array<int,array{0:int,1:int,2:string}>
+     */
+    public static function semAcesso(string $login): array
+    {
+        $cli = Db::um('SELECT bloqueado, data_bloq, data_desbloq, cli_ativado, data_desativacao FROM sis_cliente WHERE login = ?', [$login]);
+        $saida = [];
+        foreach (self::bloqueiosDe($login, $cli) as [$a, $b]) {
+            $saida[] = [$a, $b, 'bloqueado'];
+        }
+        // o log e lido de hora em hora: o bloqueio de agora vem do cadastro
+        $db = $cli !== null && $cli['bloqueado'] === 'sim' ? strtotime((string) $cli['data_bloq']) : false;
+        if ($db !== false) {
+            $saida[] = [$db, PHP_INT_MAX, 'bloqueado'];
+        }
+        $desde = self::desde();
+        if ($desde !== null) {
+            foreach (self::inativos(Db::todos("SELECT acao, data FROM tab_pfin_aud_evento WHERE acao IN ('desativou', 'ativou') AND cliente = ? ORDER BY data, acao DESC", [$login]), $desde) as [$a, $b]) {
+                $saida[] = [$a, $b, 'desativado'];
+            }
+        }
+        $dd = $cli !== null && $cli['cli_ativado'] !== 's' ? strtotime((string) $cli['data_desativacao']) : false;
+        if ($dd !== false) {
+            $saida[] = [$dd, PHP_INT_MAX, 'desativado'];
+        }
+        return $saida;
+    }
+
+    private static function bloqueiosDe(string $login, ?array $cli): array
     {
         $log = Db::todos("SELECT acao, data, titulo FROM tab_pfin_aud_evento WHERE acao IN ('bloqueio', 'desbloq') AND cliente = ? ORDER BY data, acao", [$login]);
         $ids = array_values(array_unique(array_filter(array_map('intval', array_column($log, 'titulo')))));
         $tit = $ids ? Db::todos('SELECT id, status, datapag FROM sis_lanc WHERE id IN (' . self::marcas($ids) . ')', $ids) : [];
-        $ints = self::bloqueios($log, $tit, Db::um('SELECT bloqueado, data_desbloq FROM sis_cliente WHERE login = ?', [$login]));
+        return self::bloqueios($log, $tit, $cli);
+    }
+
+    /** Dias bloqueado em cada mes pedido ("AAAA-MM"), para a faixa da tela. @return array<string,int> */
+    public static function diasBloqueados(string $login, array $meses): array
+    {
+        $ints = self::bloqueiosDe($login, Db::um('SELECT bloqueado, data_desbloq FROM sis_cliente WHERE login = ?', [$login]));
         $fim = strtotime(Calendario::hoje() . ' +1 day');
         $saida = [];
         foreach ($meses as $m) {

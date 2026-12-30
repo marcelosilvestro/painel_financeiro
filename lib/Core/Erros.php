@@ -39,6 +39,13 @@ final class Erros
         'PF-AUD-001' => 'Caso não encontrado. A lista pode ter mudado: atualize a tela.',
         'PF-AUD-002' => 'Este caso já está justificado pelas regras e não precisa de parecer.',
 
+        // Acerto de bloqueio
+        'PF-ACE-001' => 'Cliente não encontrado.',
+        'PF-ACE-002' => 'Não há o que acertar: nenhum título muda de valor com os bloqueios deste cliente.',
+        'PF-ACE-003' => 'A volta pode ser marcada para no máximo 7 dias à frente.',
+        'PF-ACE-004' => 'A volta não pode ser antes do dia em que o cliente foi bloqueado.',
+        'PF-ACE-005' => 'Acerto não encontrado.',
+
         // Sistema
         'PF-SYS-001' => 'Erro interno. A ocorrência foi registrada no log do addon.',
         'PF-SYS-002' => 'Valor inválido.',

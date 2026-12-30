@@ -1,6 +1,11 @@
 <?php
 require_once __DIR__ . '/config.php';
 $pf_pagina = 'visao';
+// atendente que so tem o acerto de bloqueio vai direto para a tela dele
+if ($pf_schema_ok && Permissao::tem('acerto') && !Permissao::tem('ver') && !headers_sent()) {
+    header('Location: acerto.php');
+    exit;
+}
 // A Home abre para qualquer usuario do MK-AUTH: e nela que o primeiro administrador se
 // apresenta. Os numeros so chegam por AJAX, que exige o papel 'ver'.
 $pf_perm_pagina = 'logado';
@@ -303,10 +308,11 @@ include('nav/header.php');
             }
             var icones = { erro: 'bi-x-octagon-fill', aviso: 'bi-exclamation-triangle-fill', info: 'bi-info-circle-fill' };
             $('#b-alertas').html('<ul class="pf-alertas">' + a.map(function (x) {
-                var ver = (x.qtd && EST.nominal && x.id !== 'agregador' && x.id !== 'auditoria')
+                var ver = (x.qtd && EST.nominal && x.id !== 'agregador' && x.id !== 'auditoria' && x.id !== 'acerto')
                     ? '<button type="button" class="lc-btn-outline" data-alerta="' + PF.esc(x.id) + '" data-titulo="' + PF.esc(x.titulo) + '">Ver</button>' : '';
                 var link = x.id === 'agregador' && EST.admin ? '<a class="lc-btn-outline" href="configuracoes.php">Abrir</a>' : '';
                 if (x.id === 'auditoria') link = '<a class="lc-btn-outline" href="auditoria.php">Abrir</a>';
+                if (x.id === 'acerto') link = '<a class="lc-btn-outline" href="acerto.php">Abrir</a>';
                 return '<li class="pf-alerta ' + PF.esc(x.nivel) + '"><i class="bi ' + icones[x.nivel] + '" aria-hidden="true"></i>' +
                        '<div class="pf-alerta-txt"><div class="pf-alerta-tit">' + PF.esc(x.titulo) + '</div>' +
                        '<div class="pf-alerta-desc">' + PF.esc(x.texto) + '</div></div>' +

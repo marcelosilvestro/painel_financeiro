@@ -29,6 +29,8 @@ final class Schema
         'tab_pfin_aud_evento',
         'tab_pfin_aud_caso',
         'tab_pfin_aud_parecer',
+        'tab_pfin_acerto',
+        'tab_pfin_acerto_titulo',
     ];
 
     private string $dir;

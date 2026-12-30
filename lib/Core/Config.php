@@ -56,6 +56,13 @@ final class Config
             'rotulo' => 'Meses reavaliados por noite',
             'ajuda' => 'Exclusões e vencimentos mais antigos que isso ficam com a última classificação.'],
 
+        'acerto_dias_min' => ['tipo' => 'int', 'padrao' => '10', 'min' => 1, 'max' => 60, 'grupo' => 'Acerto de bloqueio',
+            'rotulo' => 'Bloqueio que dá desconto (dias seguidos)',
+            'ajuda' => 'Bloqueio mais curto que isso não desconta nada: o cliente paga a fatura inteira.'],
+        'acerto_juros' => ['tipo' => 'bool', 'padrao' => '0', 'grupo' => 'Acerto de bloqueio',
+            'rotulo' => 'Começar com multa e juros ligados',
+            'ajuda' => 'Usa os percentuais gravados no título. O atendente pode ligar ou desligar em cada acerto.'],
+
         'dias_recalculo_caixa' => ['tipo' => 'int', 'padrao' => '400', 'min' => 31, 'max' => 3650, 'grupo' => 'Desempenho',
             'rotulo' => 'Recebimentos: dias recalculados por noite',
             'ajuda' => 'Quantos dias para trás o processamento noturno refaz. Pagamento lançado com data mais antiga que isso só entra num reprocessamento completo.'],
