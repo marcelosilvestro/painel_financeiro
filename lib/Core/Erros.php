@@ -35,6 +35,10 @@ final class Erros
         'PF-AGR-001' => 'O processamento dos indicadores já está rodando. Aguarde terminar.',
         'PF-AGR-002' => 'O processamento dos indicadores falhou. Veja o log do addon.',
 
+        // Auditoria de boletos
+        'PF-AUD-001' => 'Caso não encontrado. A lista pode ter mudado: atualize a tela.',
+        'PF-AUD-002' => 'Este caso já está justificado pelas regras e não precisa de parecer.',
+
         // Sistema
         'PF-SYS-001' => 'Erro interno. A ocorrência foi registrada no log do addon.',
         'PF-SYS-002' => 'Valor inválido.',

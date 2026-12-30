@@ -15,14 +15,20 @@ $pf_abas = [
     'recebimentos'  => ['recebimentos.php',  'bi-cash-coin',            'Recebimentos'],
     'carteira'      => ['carteira.php',      'bi-people',               'Carteira'],
     'agenda'        => ['agenda.php',        'bi-calendar-week',        'Agenda'],
+    'auditoria'     => ['auditoria.php',     'bi-shield-check',         'Auditoria'],
     'configuracoes' => ['configuracoes.php', 'bi-gear',                 'Configurações'],
 ];
 // Telas ja entregues; as demais aparecem apagadas, com "em breve".
 $pf_abas_prontas = array_keys($pf_abas);
 
+// A aba so aparece para quem audita: os atendentes nao precisam saber o que e observado.
+if (!$pf_schema_ok || !Permissao::tem('auditoria')) {
+    unset($pf_abas['auditoria']);
+}
+
 $pf_bloqueado = false;
 $pf_motivo = '';
-if (!$pf_schema_ok) {
+if (!$pf_schema_ok || (($pf_pagina ?? '') === 'auditoria' && !Db::tabelaExiste('tab_pfin_aud_caso'))) {
     $pf_bloqueado = true;
     $pf_motivo = 'schema';
 } elseif (($pf_perm_pagina ?? 'ver') !== 'logado' && !Permissao::tem($pf_perm_pagina ?? 'ver')) {

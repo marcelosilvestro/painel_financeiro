@@ -31,4 +31,7 @@ try {
 }
 printf("%s ok: %d dias de caixa, %d linhas de safra, %d de atraso, %d eventos de bloqueio em %d ms%s\n", date('c'),
     $r['linhas_dia'], $r['linhas_safra'], $r['linhas_atraso'], $r['eventos_bloqueio'], $r['ms'], $r['completo'] ? ' (completo)' : '');
+if (!empty($r['auditoria']['erro'])) {
+    fwrite(STDERR, date('c') . " AVISO: a auditoria de boletos falhou; veja o log do addon\n");
+}
 exit(0);

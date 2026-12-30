@@ -728,3 +728,74 @@ a.pf-aba.ativa:hover { background: #000; color: #fff; }
     .pf-ag-topo a.lc-btn-outline { margin-left: 0 !important; }
 }
 @media (prefers-reduced-motion: reduce) { .pf-pulsa { animation: none; } }
+
+/* =================================================================
+   Auditoria de boletos
+   ================================================================= */
+.pf-au-topo { display:grid; grid-template-columns:minmax(0,5fr) minmax(0,6fr); gap:12px; margin-bottom:12px }
+.pf-au-topo>* { height:auto; min-width:0 }
+.pf-au-barras { display:flex; align-items:flex-end; gap:6px; height:150px; padding:12px 14px 0 }
+.pf-au-barras button { flex:1; min-width:0; height:100%; border:0; background:none; padding:0; cursor:pointer; display:flex; flex-direction:column; justify-content:flex-end; gap:2px; align-items:center; border-radius:4px }
+.pf-au-barras button:hover { background:#f5f8ff }
+.pf-au-barras i { display:block; width:70%; max-width:26px; border-radius:3px 3px 0 0 }
+.pf-au-barras i+i { border-radius:0 }
+.pf-au-barras b { font-size:11px; color:#374151; font-weight:700 }
+.pf-au-eixo { display:flex; gap:6px; padding:4px 14px 8px; font-size:10px; color:#6b7280 }
+.pf-au-eixo span { flex:1; text-align:center; min-width:0; overflow:hidden }
+.pf-au-abas { display:flex; gap:4px; flex-wrap:wrap }
+.pf-au-abas button { height:28px; border:1px solid #e2e4e9; background:#fff; border-radius:6px; padding:0 10px; font-size:12px; font-weight:600; color:#374151; cursor:pointer }
+.pf-au-abas button[aria-pressed=true] { background:#111827; color:#fff; border-color:#111827 }
+.pf-au-risco { display:inline-flex; align-items:center; gap:6px; font-weight:800; font-variant-numeric:tabular-nums }
+.pf-au-risco span { width:44px; height:6px; border-radius:3px; background:#eef0f4; overflow:hidden }
+.pf-au-risco span i { display:block; height:100% }
+.pf-au-sinais { font-size:12px; color:#6b7280 }
+.pf-au-bloco { margin-bottom:16px }
+.pf-au-bloco h4 { margin:0 0 6px; font-size:12px; font-weight:700; color:#111827 }
+.pf-au-frase { font-size:15px; font-weight:600; line-height:1.5; margin:0 0 14px; color:#111827 }
+.pf-au-faixa { display:grid; grid-template-columns:repeat(18,minmax(0,1fr)); gap:3px }
+.pf-au-faixa div { text-align:center; font-size:10px; color:#6b7280; line-height:1.3 }
+.pf-au-faixa i { display:flex; height:26px; border-radius:4px; align-items:center; justify-content:center; font-style:normal; font-size:13px; margin-bottom:2px }
+.pf-au-modal .mp { background:#eaf7f0; color:#0f7a50 }
+.pf-au-modal .mv { background:#fff4dc; color:#8a6100 }
+.pf-au-modal .ma { background:#eef4fc; color:#3266ad }
+.pf-au-modal .mx { background:#c0392b; color:#fff }
+.pf-au-modal .mj { background:#e2e4e9; color:#6b7280 }
+.pf-au-modal .ml { background:#fff; border:1px solid #d1d5db; color:#9ca3af }
+.pf-au-modal .mn { background:#fff; border:1px dashed #d1d5db; color:#9ca3af }
+.pf-au-faixa div.foco i { outline:2px solid #111827; outline-offset:1px }
+.pf-au-duas { display:grid; grid-template-columns:1fr 1fr; gap:20px }
+.pf-au-ev { list-style:none; margin:0; padding:0 }
+.pf-au-ev li { display:flex; gap:8px; padding:5px 0; border-bottom:1px solid #eef0f4 }
+.pf-au-ev li b { margin-left:auto; white-space:nowrap }
+.pf-au-ev .bi-check-circle-fill { color:#c0392b }
+.pf-au-ev .bi-circle { color:#c4c8cf }
+.pf-au-ev li.nao { color:#9ca3af }
+.pf-au-tl { list-style:none; margin:0; padding:0 }
+.pf-au-tl li { position:relative; padding:0 0 10px 20px }
+.pf-au-tl li::before { content:""; position:absolute; left:3px; top:5px; width:9px; height:9px; border-radius:50%; background:#9aa3b2 }
+.pf-au-tl li::after { content:""; position:absolute; left:7px; top:16px; bottom:-3px; width:1px; background:#e2e4e9 }
+.pf-au-tl li:last-child::after { display:none }
+.pf-au-tl li.r::before { background:#c0392b }
+.pf-au-tl li.g::before { background:#1d9e75 }
+.pf-au-tl small { color:#6b7280; display:block }
+.pf-au-regras { padding:12px 16px; display:grid; grid-template-columns:1fr 1fr 1fr; gap:20px }
+.pf-au-regras h4 { margin:0 0 6px; font-size:13px }
+.pf-au-regras ul { margin:0; padding-left:16px; color:#374151; line-height:1.7 }
+details.pf-painel > summary.lc-section-header { cursor:pointer; list-style:none }
+@media(max-width:992px) { .pf-au-topo,.pf-au-duas,.pf-au-regras { grid-template-columns:1fr } }
+@media(max-width:700px) { .pf-au-faixa { grid-template-columns:repeat(9,minmax(0,1fr)) }
+.pf-au-eixo span { overflow:visible; display:flex; justify-content:center; white-space:nowrap }
+.pf-au-eixo span:nth-child(even) { visibility:hidden }
+.pf-au-tab th, .pf-au-tab td { padding-left:6px !important; padding-right:6px !important; white-space:normal !important }
+.pf-au-tab td.num { white-space:nowrap !important } }
+
+.pf-au-clic { cursor: pointer; }
+.pf-au-clic:focus-visible { outline: 2px solid #3266ad; outline-offset: -2px; }
+.lc-table tr.pf-au-clic.sel td { background: #eef4fc; }
+.pf-au-modal { max-width: 860px; }
+.pf-au-modal textarea.lc-input { font-size: 13px; resize: vertical; }
+.pf-au-modal .lc-modal-footer { flex-wrap: wrap; }
+.pf-au-modal a.pf-cli { font-size: 12px; font-weight: 600; margin-left: 6px; }
+.pf-au-faixa div span { display: block; color: #a5670a; font-weight: 700; }
+.pf-au-tl li.b::before { background: #e0a100; }
+.pf-au-par { font-size: 13px; line-height: 1.6; padding: 6px 0; border-bottom: 1px solid #eef0f4; }

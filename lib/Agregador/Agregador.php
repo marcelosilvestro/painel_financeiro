@@ -49,6 +49,7 @@ final class Agregador
             $nSafra = self::fatoSafra($desdeSafra, $ateSafra);
             $nAtraso = self::fatoAtraso($desdeSafra, $ateSafra);
             $nEventos = self::eventosBloqueio();
+            $aud = self::auditoria(fn() => AudProcessa::executar($completo));
 
             $ontem = (new DateTimeImmutable($hoje))->modify('-1 day')->format('Y-m-d');
             Config::set('fato_dia_ate', $ontem, $usuario, true);
@@ -60,7 +61,7 @@ final class Agregador
             $ms = (int) ((microtime(true) - $ini) * 1000);
             $resumo = ['completo' => $completo, 'caixa_desde' => $desdeCaixa, 'safra_desde' => $desdeSafra,
                        'linhas_dia' => $nDia, 'linhas_safra' => $nSafra, 'linhas_atraso' => $nAtraso,
-                       'eventos_bloqueio' => $nEventos, 'ms' => $ms];
+                       'eventos_bloqueio' => $nEventos, 'auditoria' => $aud, 'ms' => $ms];
             Db::exec("UPDATE tab_pfin_execucao SET fim = NOW(), duracao_ms = ?, resultado = 'ok', linhas = ?, detalhe = ? WHERE id = ?",
                 [$ms, $nDia + $nSafra + $nAtraso, json_encode($resumo), $idExec]);
             Log::info('agregador.ok', $resumo);
@@ -148,6 +149,7 @@ final class Agregador
             if (Db::travar(self::TRAVA, 0)) {
                 try {
                     $nEv = self::eventosBloqueio();
+                    self::auditoria(fn() => AudProcessa::incremental());
                 } finally {
                     Db::destravar(self::TRAVA);
                 }
@@ -174,6 +176,17 @@ final class Agregador
             return $hoje;
         }
         return $ate;
+    }
+
+    /** A auditoria de boletos e um extra: se falhar, fica no log e os indicadores seguem. */
+    private static function auditoria(callable $fn): array
+    {
+        try {
+            return $fn();
+        } catch (Throwable $e) {
+            Log::excecao('auditoria.erro', $e);
+            return ['erro' => true];
+        }
     }
 
     /** Coletor normalizado: vazio vira "nao_informado". */

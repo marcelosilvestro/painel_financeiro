@@ -59,5 +59,11 @@ final class Rotas
         'ag.regua'                => ['GET',  'ver',      ['AjaxAgenda', 'regua']],
         'ag.mes'                  => ['GET',  'ver',      ['AjaxAgenda', 'mes']],
         'ag.guardiao'             => ['GET',  'ver',      ['AjaxAgenda', 'guardiao']],
+
+        'aud.estado'              => ['GET',  'auditoria', ['AjaxAud', 'estado']],
+        'aud.resumo'              => ['GET',  'auditoria', ['AjaxAud', 'resumo']],
+        'aud.lista'               => ['GET',  'auditoria', ['AjaxAud', 'lista']],
+        'aud.caso'                => ['GET',  'auditoria', ['AjaxAud', 'caso']],
+        'aud.parecer'             => ['POST', 'auditoria', ['AjaxAud', 'parecer']],
     ];
 }

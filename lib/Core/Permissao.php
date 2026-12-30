@@ -24,6 +24,7 @@ final class Permissao
         'ver'      => 'Ver indicadores e gráficos (números agregados, sem nome de cliente)',
         'nominal'  => 'Ver listas com nome, plano e endereço dos clientes',
         'exportar' => 'Exportar listas em CSV (fica registrado na auditoria)',
+        'auditoria' => 'Auditoria de boletos: ver exclusões suspeitas por atendente e registrar parecer',
     ];
 
     private static string $login = '';

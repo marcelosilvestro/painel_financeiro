@@ -53,6 +53,7 @@ Requisitos: MK-AUTH com MariaDB, PHP 8.0+ com `pdo_mysql`, `mbstring` e `json`.
 | **Recebimentos** | o que entrou no mês e a comparação com o mês anterior e o mesmo mês do ano passado, juros e descontos, o que falta entrar, recebido por dia e por forma (clique: pagamentos do dia), 12 meses com o previsto e quem deu a baixa (retorno bancário × operador) |
 | **Carteira** | clientes ativos, MRR, ARPU, churn, entradas × saídas, primeira fatura dos clientes novos, bloqueios e desbloqueios, MRR por plano e recuperação de crédito por ano de desativação, com a lista dos devedores |
 | **Agenda** | calendário do mês de cobrança: vencimentos com % pago, avisos com entregues e falhas, cortes previstos (nos próximos 7 dias, quantos serão cortados de verdade) e o alerta de corte em feriado. Clique no dia para ver o detalhe e quem será cortado. **Só para consulta**: feriados se cadastram no addon Calendário de Feriados, e o corte em feriado é resolvido pelo guardião. Na lateral: regras do MK-AUTH e estado do guardião, comunicações do mês, efetividade da régua e próximos feriados |
+| **Auditoria** | títulos excluídos, separados em suspeitas, a revisar e justificados, com o histórico de cada caso, os totais por atendente e o parecer de quem audita. Mostra também cliente ativo que usou a internet e não teve título gerado. Só aparece para quem tem o papel **Auditoria** |
 | **Configurações** | processamento, parâmetros lidos do MK-AUTH, regras do addon e permissões |
 
 ## Como cada número é calculado
@@ -102,6 +103,25 @@ independentes para conferir cada número direto no banco.
 Os dias de vencimento (`diaNN`), a carência de corte (`climk_dias_corte` ou o `dias_corte` do
 cliente), os dias da semana com corte (`dias_de_corte`) e se o corte é automático (`auto_corte`)
 são lidos de **Provedor › Opções**. O addon não tem nenhuma regra fixa de uma empresa.
+
+## Auditoria de boletos
+
+A unidade da auditoria é **cliente + mês de vencimento**, não o título: excluir e gerar de novo não é
+problema; ficar sem cobrança no mês é.
+
+- **Justificada:** outro título cobre o mês, troca de plano ou desconto, dias de uso, cancelamento antes
+  do vencimento, valor somado na fatura seguinte, pacote de meses, cliente isento, sem conexão ou
+  bloqueado em quase todo o período.
+- **A revisar:** título trocado por valor menor sem mudança no cadastro, dívida apagada no cancelamento
+  ou depois de um bloqueio longo, mês futuro sem cobrança e mês sem cobrança com poucos pontos.
+- **Suspeita:** mês sem cobrança com 75 pontos ou mais. O caso aberto mostra de onde veio cada ponto.
+
+Suspeita não é prova: o MK-AUTH não registra dinheiro recebido fora da baixa. Confira com o cliente.
+
+Limites: a auditoria começa no primeiro registro do log do MK-AUTH (`sis_ativ`), e o uso depende do
+histórico de conexões (`radacct`). Sem histórico do período, o caso não passa de "a revisar". O que já
+foi processado fica nas tabelas do addon, mesmo que o log seja limpo depois. O processamento roda de
+madrugada, e as exclusões novas são lidas de hora em hora.
 
 ## Desempenho
 
@@ -169,7 +189,8 @@ Limite: um feriado marcado depois das 8h do próprio dia não desfaz os cortes q
   - **Ver indicadores**: só números agregados;
   - **Ver listas com nome**: listas com os clientes;
   - **Exportar CSV**: cada exportação fica registrada na auditoria;
-  - **Administrador**.
+  - **Auditoria**: tela de auditoria de boletos, parecer e alerta de suspeitas;
+  - **Administrador** (inclui todos os anteriores).
 - Toda operação passa por um roteador único: rota conhecida → método HTTP → token CSRF nas
   escritas → papel exigido.
 - Filtros só aceitam valores, nunca nomes de coluna. Todo SQL usa parâmetros.

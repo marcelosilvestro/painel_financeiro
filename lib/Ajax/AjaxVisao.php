@@ -39,7 +39,12 @@ final class AjaxVisao
 
     public static function alertas(array $e): array
     {
-        return Visao::alertas();
+        $r = Visao::alertas();
+        // so para quem audita, e fora do cache que e comum a todos os usuarios
+        if (Permissao::tem('auditoria') && ($a = AudBoleto::alerta()) !== null) {
+            array_unshift($r['alertas'], $a);
+        }
+        return $r;
     }
 
     public static function alertaLista(array $e): array

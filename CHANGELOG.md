@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.5.0 — 30/12/2026
+
+- **Auditoria de boletos (tela nova).** Lê o log do MK-AUTH e mostra quem excluiu cada título, separando
+  as exclusões com explicação (outro título cobre o mês, troca de plano, dias de uso, cancelamento,
+  cliente bloqueado) das que deixaram o cliente usando a internet sem cobrança. Filtros por data,
+  cliente, número do título, atendente e classificação.
+- O tempo bloqueado é descontado do uso. Dívida excluída depois de 10 dias ou mais de bloqueio entra
+  em "A revisar" como possível perdão, não como suspeita.
+- **Parecer:** justificar, marcar em apuração ou confirmar irregularidade, com texto obrigatório. O
+  desconto combinado pode ser justificado uma vez e vale para os meses seguintes, enquanto o valor
+  não baixar.
+- **Permissão nova "Auditoria":** a tela e o alerta só aparecem para quem tem o papel (e para o
+  administrador do addon).
+- Visão Geral: alerta quando houver suspeita sem parecer.
+- Configurações: horas de uso, dias de bloqueio e diferença de valor usados pelas regras.
+
 ## 0.4.3 — 07/10/2026
 
 - Agenda: o corte realizado ganha o vermelho claro e a projeção de corte, o vermelho sólido.

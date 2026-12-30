@@ -44,6 +44,9 @@ foreach (Rotas::MAPA as $acao => [$metodo, $perm]) {
     if (in_array($acao, ['inad.lista', 'visao.alerta_lista'], true)) {
         T::igual("rota $acao exige lista nominal", 'nominal', $perm);
     }
+    if (str_starts_with($acao, 'aud.')) {
+        T::igual("rota $acao exige o papel de auditoria", 'auditoria', $perm);
+    }
     if ($metodo === 'POST' && $acao !== 'permissao.assumir_admin') {
         T::certo("rota de escrita $acao nao e aberta a qualquer logado", $perm !== 'logado' && $perm !== 'ver');
     }

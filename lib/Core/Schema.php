@@ -26,6 +26,9 @@ final class Schema
         'tab_feriados',
         'tab_pfin_fato_coletor',
         'tab_pfin_evento_bloqueio',
+        'tab_pfin_aud_evento',
+        'tab_pfin_aud_caso',
+        'tab_pfin_aud_parecer',
     ];
 
     private string $dir;

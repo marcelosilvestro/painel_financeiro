@@ -191,3 +191,84 @@ CREATE TABLE IF NOT EXISTS `tab_pfin_evento_bloqueio` (
   KEY `ix_login_data` (`login`, `data`),
   KEY `ix_data` (`data`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================================================
+-- Auditoria de boletos: exclusao de titulo que deixou o cliente sem cobranca.
+--
+-- aud_evento: copia dos registros de sis_ativ que interessam (quem excluiu, estornou ou trocou o
+-- plano, quando, de qual IP e com qual motivo; e os bloqueios e desbloqueios do cliente). Fica aqui para sempre: limpar o log do MK-AUTH
+-- nao apaga a trilha.
+-- ============================================================================================
+CREATE TABLE IF NOT EXISTS `tab_pfin_aud_evento` (
+  `ativ_id` VARCHAR(64)     NOT NULL,
+  `data`    DATETIME        NOT NULL,
+  `acao`    VARCHAR(10)     NOT NULL,
+  `titulo`  BIGINT UNSIGNED NULL,
+  `cliente` VARCHAR(64)     NULL,
+  `usuario` VARCHAR(64)     NOT NULL DEFAULT '',
+  `ip`      VARCHAR(64)     NULL,
+  `motivo`  VARCHAR(255)    NULL,
+  PRIMARY KEY (`ativ_id`),
+  KEY `ix_titulo` (`titulo`, `acao`),
+  KEY `ix_cliente` (`cliente`, `acao`),
+  KEY `ix_data` (`data`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Um caso por cliente e mes de vencimento, com a classificacao e as evidencias do momento.
+--   nivel  ok | rev | alta        tipo  codigo da regra (AudProcessa::TIPOS)
+--   risco  quanto deixou de ser cobrado (0 quando justificado)
+--   horas  conectado SEM estar bloqueado (o bloqueio por pool mantem a sessao)
+--   detalhe  JSON: t = titulos excluidos, c = titulos que cobrem o mes, b = bloqueios
+CREATE TABLE IF NOT EXISTS `tab_pfin_aud_caso` (
+  `id`            INT UNSIGNED  NOT NULL AUTO_INCREMENT,
+  `login`         VARCHAR(64)   NOT NULL,
+  `mes`           CHAR(7)       NOT NULL,
+  `nome`          VARCHAR(255)  NOT NULL DEFAULT '',
+  `uuid`          VARCHAR(48)   NULL,
+  `ativo`         TINYINT(1)    NOT NULL DEFAULT 1,
+  `vencimento`    DATE          NOT NULL,
+  `nivel`         VARCHAR(4)    NOT NULL,
+  `tipo`          VARCHAR(20)   NOT NULL,
+  `pontos`        TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  `valor`         DECIMAL(12,2) NOT NULL DEFAULT 0,
+  `coberto`       DECIMAL(12,2) NOT NULL DEFAULT 0,
+  `risco`         DECIMAL(12,2) NOT NULL DEFAULT 0,
+  `horas`         INT UNSIGNED  NULL,
+  `gb`            DECIMAL(10,1) NULL,
+  `dias_bloq`     SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+  `titulos`       SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+  `usuario`       VARCHAR(64)   NOT NULL DEFAULT '',
+  `excluido_em`   DATETIME      NULL,
+  `apos_vencer`   TINYINT(1)    NOT NULL DEFAULT 0,
+  `estornado`     TINYINT(1)    NOT NULL DEFAULT 0,
+  `sem_motivo`    TINYINT(1)    NOT NULL DEFAULT 0,
+  `vizinho_pago`  TINYINT(1)    NOT NULL DEFAULT 0,
+  `detalhe`       MEDIUMTEXT    NULL,
+  `parecer`       VARCHAR(12)   NULL,
+  `parecer_id`    INT UNSIGNED  NULL,
+  `atualizado_em` DATETIME      NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_login_mes` (`login`, `mes`),
+  KEY `ix_excluido` (`excluido_em`),
+  KEY `ix_vencimento` (`vencimento`),
+  KEY `ix_nivel` (`nivel`, `parecer`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Pareceres: so se acrescenta, nunca se altera. Vale o ultimo de cada caso, e so enquanto nao
+-- houver exclusao mais nova no mesmo mes. recorrente = 1 (so no tipo "menor") justifica tambem
+-- os proximos meses do cliente, desde que o valor cobrado nao caia abaixo de valor_min.
+CREATE TABLE IF NOT EXISTS `tab_pfin_aud_parecer` (
+  `id`         INT UNSIGNED  NOT NULL AUTO_INCREMENT,
+  `caso_id`    INT UNSIGNED  NOT NULL,
+  `login`      VARCHAR(64)   NOT NULL,
+  `tipo`       VARCHAR(20)   NOT NULL,
+  `status`     VARCHAR(12)   NOT NULL,
+  `texto`      VARCHAR(500)  NOT NULL,
+  `recorrente` TINYINT(1)    NOT NULL DEFAULT 0,
+  `valor_min`  DECIMAL(12,2) NULL,
+  `usuario`    VARCHAR(60)   NOT NULL,
+  `criado_em`  DATETIME      NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `ix_caso` (`caso_id`),
+  KEY `ix_login` (`login`, `recorrente`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

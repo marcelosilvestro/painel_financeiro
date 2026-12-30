@@ -5,7 +5,8 @@
 final class AjaxConfig
 {
     /** Chaves que mudam o resultado do agregador: alterar pede reprocessamento completo. */
-    public const PEDEM_REPROCESSAR = ['tipos_receita', 'tolerancia_em_dia', 'considerar_feriados'];
+    public const PEDEM_REPROCESSAR = ['tipos_receita', 'tolerancia_em_dia', 'considerar_feriados',
+        'aud_horas_uso', 'aud_dias_bloqueio', 'aud_dif_menor'];
 
     public static function listar(array $e): array
     {

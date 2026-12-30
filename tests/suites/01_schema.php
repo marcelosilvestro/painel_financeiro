@@ -19,6 +19,7 @@ Db::pdo()->exec("CREATE TABLE sis_lanc (
     id INT AUTO_INCREMENT PRIMARY KEY, login VARCHAR(255), datavenc DATETIME NULL, datapag DATETIME NULL,
     status VARCHAR(255) DEFAULT 'aberto', tipo VARCHAR(255), valor VARCHAR(50), valorpag VARCHAR(50),
     formapag VARCHAR(100), coletor VARCHAR(20), deltitulo TINYINT(1) DEFAULT 0, datadel DATETIME NULL,
+    usergerou VARCHAR(20), processamento DATETIME NULL, obs VARCHAR(255),
     alt_venc TINYINT(1) DEFAULT 0, tarifa_paga DECIMAL(12,2) DEFAULT 0,
     KEY (login), KEY (datavenc), KEY (status), KEY (deltitulo)) DEFAULT CHARSET=latin1");
 Db::pdo()->exec("CREATE TABLE sis_cliente (
@@ -26,8 +27,10 @@ Db::pdo()->exec("CREATE TABLE sis_cliente (
     plano VARCHAR(64), bairro VARCHAR(255), cidade VARCHAR(255), vendedor VARCHAR(255), venc VARCHAR(2),
     cli_ativado ENUM('s','n') DEFAULT 's', bloqueado ENUM('sim','nao') DEFAULT 'nao', data_bloq DATETIME NULL, data_desbloq DATETIME NULL,
     data_desativacao DATETIME NULL, isento VARCHAR(3) DEFAULT 'nao', dias_corte INT(3) NULL, data_ins DATETIME NULL,
-    desconto DECIMAL(12,2) DEFAULT 0, acrescimo DECIMAL(12,2) DEFAULT 0, observacao ENUM('sim','nao') DEFAULT 'nao') DEFAULT CHARSET=latin1");
+    desconto DECIMAL(12,2) DEFAULT 0, acrescimo DECIMAL(12,2) DEFAULT 0, observacao ENUM('sim','nao') DEFAULT 'nao', mesref VARCHAR(3) DEFAULT 'ant') DEFAULT CHARSET=latin1");
 Db::pdo()->exec("CREATE TABLE sis_logs (id INT AUTO_INCREMENT PRIMARY KEY, registro TEXT, data VARCHAR(30), login VARCHAR(64), tipo VARCHAR(20), operacao VARCHAR(20)) DEFAULT CHARSET=latin1");
+Db::pdo()->exec("CREATE TABLE sis_ativ (id VARCHAR(64) PRIMARY KEY, registro LONGTEXT, data DATETIME, login VARCHAR(64), ip VARCHAR(64), tipo VARCHAR(16) DEFAULT 'admin', operacao VARCHAR(64)) DEFAULT CHARSET=latin1");
+Db::pdo()->exec("CREATE TABLE radacct (radacctid BIGINT AUTO_INCREMENT PRIMARY KEY, username VARCHAR(64), acctstarttime DATETIME NULL, acctstoptime DATETIME NULL, acctsessiontime INT NULL, acctoutputoctets BIGINT NULL, KEY (username)) DEFAULT CHARSET=latin1");
 Db::pdo()->exec("CREATE TABLE sis_enviadas (id INT AUTO_INCREMENT PRIMARY KEY, login VARCHAR(255), data DATETIME, tipo ENUM('sms','web','app'), mensagem LONGTEXT, uuid VARCHAR(50), xto VARCHAR(64)) DEFAULT CHARSET=latin1");
 Db::pdo()->exec("CREATE TABLE sis_configmsg (item VARCHAR(64) PRIMARY KEY, valor LONGTEXT) DEFAULT CHARSET=latin1");
 Db::pdo()->exec("CREATE TABLE sis_opcao (id INT AUTO_INCREMENT PRIMARY KEY, nome VARCHAR(255) UNIQUE, valor TEXT) DEFAULT CHARSET=latin1");
