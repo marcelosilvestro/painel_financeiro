@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.1 — 30/12/2026
+
+- Auditoria: cliente que ficou 30 dias ou mais desativado e teve a dívida antiga apagada na volta sai das
+  suspeitas e vai para "A revisar" como "Dívida apagada na reativação". O caso mostra quando ele saiu e voltou.
+- Auditoria: mês em que o cliente estava desativado e não usou a internet fica justificado.
+- Depois de atualizar, use **Configurações › Processar agora** para reclassificar (ou espere a madrugada).
+
 ## 0.5.0 — 30/12/2026
 
 - **Auditoria de boletos (tela nova).** Lê o log do MK-AUTH e mostra quem excluiu cada título, separando

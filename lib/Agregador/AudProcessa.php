@@ -17,7 +17,7 @@
 final class AudProcessa
 {
     /** Muda quando a REGRA muda: a proxima execucao reclassifica a historia inteira. */
-    public const VERSAO = '1';
+    public const VERSAO = '2';
 
     /** codigo => [nivel, descricao]. "sem_cobranca" sobe para "alta" conforme os pontos. */
     public const TIPOS = [
@@ -35,6 +35,7 @@ final class AudProcessa
         'menor'        => ['rev', 'Trocado por valor menor'],
         'cancel_div'   => ['rev', 'Dívida apagada no cancelamento'],
         'perdao'       => ['rev', 'Dívida perdoada após bloqueio'],
+        'reativado'    => ['rev', 'Dívida apagada na reativação'],
         'futuro'       => ['rev', 'Mês futuro sem cobrança'],
         'cli_apagado'  => ['rev', 'Cadastro do cliente apagado'],
         'nao_gerado'   => ['rev', 'Nenhum título gerado no mês'],
@@ -47,6 +48,9 @@ final class AudProcessa
 
     /** Dias entre a exclusao e a desativacao em que as duas coisas ainda sao o mesmo assunto. */
     private const DIAS_CANCELAMENTO = 30;
+
+    /** Dias desativado a partir dos quais a volta do cliente explica a divida apagada. */
+    private const DIAS_INATIVO = 30;
 
     /** Intervalo minimo entre leituras incrementais (sis_ativ nao tem indice por data). */
     private const MINUTOS_INCREMENTAL = 55;
@@ -144,12 +148,15 @@ final class AudProcessa
      */
     private static function lerEventos(): array
     {
-        $ult = Db::valor('SELECT MAX(data) - INTERVAL 1 DAY FROM tab_pfin_aud_evento') ?? '1970-01-01';
+        // versao nova do motor pode ler tipos de registro que a anterior ignorava: rele tudo
+        $ult = Config::get('aud_versao') !== self::VERSAO ? '1970-01-01'
+            : (Db::valor('SELECT MAX(data) - INTERVAL 1 DAY FROM tab_pfin_aud_evento') ?? '1970-01-01');
         $rows = Db::todos(
             "SELECT id, data, login, ip, tipo, LEFT(registro, 400) AS registro FROM sis_ativ
               WHERE data >= ? AND ((tipo = 'admin' AND (registro LIKE 'deletou titulo %' OR registro LIKE 'estornou o titulo %'))
                                 OR (tipo = 'central' AND (registro LIKE '%alterados:%plano%' OR registro LIKE 'bloqueado por %'
-                                    OR registro LIKE 'desbloqueado %' OR registro LIKE '% bloqueou o acesso%' OR registro LIKE '% desbloqueou o acesso%')))", [$ult]);
+                                    OR registro LIKE 'desbloqueado %' OR registro LIKE '% bloqueou o acesso%' OR registro LIKE '% desbloqueou o acesso%'
+                                    OR registro LIKE '%desativou %' OR registro LIKE 'usuario % ativou o cliente%')))", [$ult]);
         $ja = [];
         foreach (Db::todos('SELECT ativ_id FROM tab_pfin_aud_evento WHERE data >= ?', [$ult]) as $r) {
             $ja[$r['ativ_id']] = true;
@@ -178,6 +185,12 @@ final class AudProcessa
                 } elseif (preg_match('/^(?:des)?bloqueado /', $reg, $m)) {
                     $x['acao'] = str_starts_with($reg, 'des') ? 'desbloq' : 'bloqueio';
                     $x['usuario'] = 'mk-bot';
+                } elseif (preg_match('/^(\S+) desativou (?:o cliente|\S+ pelo motivo|pelo motivo)/', $reg, $m)) {
+                    $x['acao'] = 'desativou';
+                    $x['usuario'] = $m[1];
+                } elseif (preg_match('/^usuario (\S+) ativou o cliente/', $reg, $m)) {
+                    $x['acao'] = 'ativou';
+                    $x['usuario'] = $m[1];
                 } else {
                     continue;
                 }
@@ -265,6 +278,11 @@ final class AudProcessa
                                  WHERE acao IN ('bloqueio', 'desbloq') AND cliente IN ($in) ORDER BY data, acao", $logins) as $r) {
                 $logBloq[self::k($r['cliente'])][] = $r;
             }
+            $logAtiv = [];
+            foreach (Db::todos("SELECT cliente, acao, data FROM tab_pfin_aud_evento
+                                 WHERE acao IN ('desativou', 'ativou') AND cliente IN ($in) ORDER BY data, acao DESC", $logins) as $r) {
+                $logAtiv[self::k($r['cliente'])][] = $r;
+            }
             $antes = [];
             foreach (Db::todos("SELECT id, login, mes, horas, gb, tipo, parecer_id FROM tab_pfin_aud_caso WHERE login IN ($in)", $logins) as $r) {
                 $antes[self::k($r['login'])][$r['mes']] = $r;
@@ -272,10 +290,11 @@ final class AudProcessa
 
             foreach ($logins as $login) {
                 $bloq = self::bloqueios($logBloq[$login] ?? [], $titulos[$login] ?? [], $clientes[$login] ?? null);
+                $inat = self::inativos($logAtiv[$login] ?? [], $desde);
                 foreach (array_keys($chaves[$login]) as $mes) {
                     $velho = $antes[$login][$mes] ?? null;
                     $c = self::classificar($login, (string) $mes, $clientes[$login] ?? null, $titulos[$login] ?? [],
-                                           $eventos, $trocas[$login] ?? [], $bloq, $velho, $ctx);
+                                           $eventos, $trocas[$login] ?? [], $bloq, $inat, $velho, $ctx);
                     if ($c !== null) {
                         self::gravar($c);
                         $total++;
@@ -296,7 +315,7 @@ final class AudProcessa
 
     /** Classifica um cliente num mes. null = nada a auditar. */
     private static function classificar(string $login, string $mes, ?array $cli, array $titulos, array $eventos,
-                                        array $trocas, array $bloq, ?array $velho, array $ctx): ?array
+                                        array $trocas, array $bloq, array $inat, ?array $velho, array $ctx): ?array
     {
         $hoje = $ctx['hoje'];
         $exc = array_values(array_filter($titulos, fn($t) => (int) $t['deltitulo'] === 1 && $t['datadel'] !== null
@@ -374,6 +393,7 @@ final class AudProcessa
         $janela = [$per[0], max($per[1], strtotime((string) $ult['datadel']))];
         $diasBloq = (int) floor(self::sobreposto($bloq, $janela) / 86400);
         $noPeriodo = self::sobreposto($bloq, $per);
+        $volta = self::reativacao($inat, $janela[0], strtotime((string) $ult['datadel']));
 
         if ($cob) {
             if ($valor - $soma <= $ctx['dif']) {
@@ -420,6 +440,11 @@ final class AudProcessa
                 $tipo = 'sem_uso';
             } elseif ($h === null && self::retroativo($exc)) {
                 $tipo = 'retroativo';
+            } elseif (($h === null || $h < $ctx['horas']) && self::sobreposto($inat, $per) >= 0.9 * ($per[1] - $per[0])) {
+                $tipo = 'cancelado'; // estava desativado no periodo cobrado
+            } elseif ($volta !== null) {
+                $tipo = 'reativado';
+                $pontos = 45;
             } elseif ($diasBloq >= $ctx['dias_bloq']) {
                 $tipo = 'perdao';
                 $pontos = 45;
@@ -431,12 +456,12 @@ final class AudProcessa
                 $pontos = min(100, $pontos);
             }
         }
-        if (in_array($tipo, ['menor', 'cancel_div', 'perdao', 'cli_apagado'], true)) {
+        if (in_array($tipo, ['menor', 'cancel_div', 'perdao', 'reativado', 'cli_apagado'], true)) {
             $pontos += ($estorno ? 15 : 0) + ($apos ? 8 : 0) + ($semMotivo ? 5 : 0);
         }
         $covers = array_map(fn($t) => ['id' => (int) $t['id'], 'venc' => $t['venc'], 'valor' => $t['valor'], 'status' => $t['status']], $cob);
         return self::caso($login, $mes, $cli, $venc, $tipo, $pontos, $valor, $soma, $h, $gb, $diasBloq,
-                          ['t' => $det, 'c' => $covers, 'b' => self::recorte($bloq, $janela)], $usuario,
+                          ['t' => $det, 'c' => $covers, 'b' => self::recorte($bloq, $janela), 'i' => $volta], $usuario,
                           (string) $ult['datadel'], [$apos, $estorno, $semMotivo, $vizinho]);
     }
 
@@ -602,6 +627,44 @@ final class AudProcessa
             }
         }
         return $saida;
+    }
+
+    /**
+     * Intervalos em que o cliente esteve desativado e depois voltou, do log. Reativacao sem
+     * desativacao antes dela: aconteceu antes de o log comecar, e conta a partir de $desde.
+     * @return array<int,array{0:int,1:int,2:bool}> inicio, fim, inicio conhecido
+     */
+    private static function inativos(array $log, string $desde): array
+    {
+        $saida = [];
+        $a = null;
+        foreach ($log as $e) {
+            if ($e['acao'] === 'desativou') {
+                $a = $a ?? strtotime((string) $e['data']);
+                continue;
+            }
+            $b = strtotime((string) $e['data']);
+            $ini = $a ?? ($saida ? null : strtotime($desde));
+            if ($ini !== null && $b > $ini) {
+                $saida[] = [$ini, $b, $a !== null];
+            }
+            $a = null;
+        }
+        return $saida;
+    }
+
+    /**
+     * A divida e de antes da desativacao e foi apagada com o cliente fora ou ate 30 dias depois da
+     * volta. Desativar e reativar em seguida nao explica nada: exige DIAS_INATIVO.
+     */
+    private static function reativacao(array $inat, int $ini, int $exclusao): ?array
+    {
+        foreach ($inat as [$a, $b, $sabido]) {
+            if ($b - $a >= self::DIAS_INATIVO * 86400 && $b > $ini && $exclusao >= $a && $exclusao <= $b + self::DIAS_CANCELAMENTO * 86400) {
+                return ['de' => date('Y-m-d H:i:s', $a), 'ate' => date('Y-m-d H:i:s', $b), 'dias' => intdiv($b - $a, 86400), 'sabido' => $sabido];
+            }
+        }
+        return null;
     }
 
     /** Dias bloqueado em cada mes pedido ("AAAA-MM"), para a faixa da tela. @return array<string,int> */

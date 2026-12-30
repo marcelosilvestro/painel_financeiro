@@ -208,11 +208,12 @@ include('nav/header.php');
     }
 
     // ------------------------------------------------------------------ caso
-    function frase(l) {
+    function frase(l, i) {
         var m = mesAno(l.mes), h = PF.num(l.horas);
         switch (l.tipo) {
             case 'sem_cobranca': return l.nome + ' ficou sem cobrança em ' + m + ', ' + (l.horas === null ? 'e não há registro de conexão do período' : 'usou a internet por ' + h + ' horas no período') + ', e nenhum outro título cobre o mês.';
             case 'perdao': return l.nome + ' ficou ' + plural(l.dias_bloq, 'dia bloqueado', 'dias bloqueados') + ' e a dívida de ' + m + ' foi excluída. Confira se foi perdoada ou se foi paga no balcão.';
+            case 'reativado': return l.nome + ' ficou desativado por ' + (i ? (i.sabido ? '' : 'mais de ') + plural(i.dias, 'dia', 'dias') : 'um bom tempo') + ' e a dívida de ' + m + ' foi apagada na volta. Confira se foi perdoada ou se foi paga no balcão.';
             case 'menor': return (l.meses > 1 ? 'Os títulos de ' + l.meses + ' meses foram trocados' : 'O título de ' + m + ' foi trocado') + ' por valor menor. Diferença: ' + PF.brl(l.total) + '.';
             case 'cancel_div': return l.nome + ' usou a internet no período, foi desativado depois do vencimento, e a dívida foi excluída.';
             case 'futuro': return l.nome + ' está ativo e ficou sem título ' + (l.meses > 1 ? 'em ' + l.meses + ' meses futuros.' : 'em ' + m + '.');
@@ -233,6 +234,7 @@ include('nav/header.php');
         else if (l.tipo !== 'nao_gerado') ad(true, l.coberto_por ? 'Outro título cobre o mês' : 'Nenhum outro título no mês');
         ad(pt ? l.horas !== null && l.horas >= EST.regras.horas : l.horas > 0, uso, pt ? P.uso : 0);
         ad(l.dias_bloq > 0, l.dias_bloq ? 'Bloqueado por ' + plural(l.dias_bloq, 'dia', 'dias') + ' antes da exclusão' : 'Menos de 1 dia bloqueado antes da exclusão');
+        if (d.detalhe.i) ad(true, 'Desativado por ' + (d.detalhe.i.sabido ? '' : 'mais de ') + plural(d.detalhe.i.dias, 'dia', 'dias'));
         if (l.tipo !== 'nao_gerado') {
             ad(l.apos_vencer, 'Excluído no vencimento ou depois', pt ? P.apos : 0);
             ad(l.estornado, 'Baixa estornada até 2 dias antes', pt ? P.estorno : 0);
@@ -252,6 +254,10 @@ include('nav/header.php');
         (d.detalhe.b || []).forEach(function (b) {
             x.push([b.de, 'b', 'Cliente bloqueado', b.ate ? 'liberado em ' + PF.dataHora(b.ate) : 'segue bloqueado']);
         });
+        if (d.detalhe.i) {
+            if (d.detalhe.i.sabido) x.push([d.detalhe.i.de, 'b', 'Cliente desativado', '']);
+            x.push([d.detalhe.i.ate, 'b', 'Cliente reativado', d.detalhe.i.sabido ? '' : 'desativado antes do início do log']);
+        }
         if (d.detalhe.t.length) x.push([d.detalhe.t[d.detalhe.t.length - 1].venc, '', 'Vencimento', '']);
         d.detalhe.c.forEach(function (c) { x.push([c.venc, 'g', 'Título ' + c.id + ' cobre o mês', PF.brl(c.valor) + ', ' + c.status]); });
         x.sort(function (a, b) { return a[0] < b[0] ? -1 : (a[0] > b[0] ? 1 : 0); });
@@ -268,7 +274,7 @@ include('nav/header.php');
             ATUAL = l;
             $('#mc-titulo').text(l.nome + ' · ' + ROT[l.nivel] + (l.nivel === 'ok' ? '' : ' · ' + l.pontos + ' pontos'));
             $('#mc-corpo').html(
-                '<p class="pf-au-frase">' + esc(frase(l)) + '</p>' +
+                '<p class="pf-au-frase">' + esc(frase(l, d.detalhe.i)) + '</p>' +
                 '<div class="pf-au-bloco"><h4>Cobrança mês a mês <span class="pf-sub">' + PF.linkCliente(l.uuid, 'abrir cadastro') + '</span></h4><div class="pf-au-faixa">' + d.faixa.map(function (f) {
                     var e = E[f.estado], b = f.bloq ? '<span title="' + plural(f.bloq, 'dia bloqueado', 'dias bloqueados') + '"><b class="bi bi-lock-fill"></b>' + f.bloq + 'd</span>' : '';
                     return '<div class="' + (f.foco ? 'foco' : '') + '" title="' + mesAno(f.mes) + ': ' + e[2] + '"><i class="' + e[0] + ' bi ' + e[1] + '"></i>' + f.mes.slice(5) + '/' + f.mes.slice(2, 4) + b + '</div>';
@@ -305,7 +311,7 @@ include('nav/header.php');
         $('#au-regras').html(
             b('Justificada: sai da lista sozinha', ['outro título cobre o mês (até ' + PF.brl(r.dif) + ' mais barato)', 'troca de plano, desconto ou dias de uso', 'cliente cancelado antes do vencimento',
                 '<b>cliente bloqueado em quase todo o período</b> (menos de ' + r.horas + ' h de uso)', 'valor somado na fatura seguinte', 'pacote de meses já cobrado', 'cliente isento ou sem conexão no período', 'mês antigo gerado pelo robô e apagado']) +
-            b('A revisar: precisa de explicação', ['<b>dívida perdoada depois de ' + r.dias_bloq + ' dias ou mais de bloqueio</b>', 'título trocado por valor menor sem mudança no cadastro', 'dívida apagada no cancelamento, com uso no período',
+            b('A revisar: precisa de explicação', ['<b>dívida perdoada depois de ' + r.dias_bloq + ' dias ou mais de bloqueio</b>', '<b>dívida apagada quando o cliente voltou, depois de 30 dias ou mais desativado</b>', 'título trocado por valor menor sem mudança no cadastro', 'dívida apagada no cancelamento, com uso no período',
                 'mês futuro sem cobrança de cliente ativo', 'mês sem cobrança com menos de ' + r.alta + ' pontos']) +
             b('Suspeita: ' + r.alta + ' pontos ou mais', ['mês sem cobrança e cliente usou: ' + P.base, 'uso de ' + r.horas + ' h ou mais, sem contar o tempo bloqueado: +' + P.uso, 'excluído no vencimento ou depois: +' + P.apos,
                 'baixa estornada até 2 dias antes: +' + P.estorno, 'motivo não informado: +' + P.motivo, 'pagou um mês vizinho: +' + P.vizinho]));

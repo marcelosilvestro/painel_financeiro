@@ -113,7 +113,7 @@ problema; ficar sem cobrança no mês é.
   do vencimento, valor somado na fatura seguinte, pacote de meses, cliente isento, sem conexão ou
   bloqueado em quase todo o período.
 - **A revisar:** título trocado por valor menor sem mudança no cadastro, dívida apagada no cancelamento
-  ou depois de um bloqueio longo, mês futuro sem cobrança e mês sem cobrança com poucos pontos.
+  ou depois de um bloqueio longo, dívida apagada na volta de quem ficou 30 dias ou mais desativado, mês futuro sem cobrança e mês sem cobrança com poucos pontos.
 - **Suspeita:** mês sem cobrança com 75 pontos ou mais. O caso aberto mostra de onde veio cada ponto.
 
 Suspeita não é prova: o MK-AUTH não registra dinheiro recebido fora da baixa. Confira com o cliente.
